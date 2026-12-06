@@ -449,9 +449,11 @@ func (textsEN) RoundRobin() string    { return "Round robin" }
 func (textsEN) TournamentHint(min, max int) string {
 	return "A tournament needs " + strconv.Itoa(min) + " to " + strconv.Itoa(max) + " players; the order is drawn, every game has the settings chosen here."
 }
-func (textsEN) Legs() string   { return "Legs" }
-func (textsEN) Sets() string   { return "Sets" }
-func (textsEN) OneLeg() string { return "1 leg" }
+func (textsEN) Legs() string        { return "Legs" }
+func (textsEN) Sets() string        { return "Sets" }
+func (textsEN) LegsToWin() string   { return "Legs to win" }
+func (textsEN) SetsToWin() string   { return "Sets to win" }
+func (textsEN) MoreOptions() string { return "More options" }
 func (textsEN) LegsHint() string {
 	return "Whoever checks out wins the leg at once; each leg is started by the next player. With sets, this counts per set."
 }

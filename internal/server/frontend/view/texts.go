@@ -311,7 +311,9 @@ type Texts interface {
 	TournamentHint(min, max int) string
 	Legs() string
 	Sets() string
-	OneLeg() string
+	LegsToWin() string
+	SetsToWin() string
+	MoreOptions() string
 	LegsHint() string
 	NoSets() string
 	SetsHint() string

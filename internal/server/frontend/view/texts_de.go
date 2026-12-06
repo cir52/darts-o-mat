@@ -431,7 +431,9 @@ func (textsDE) RoundRobin() string              { return "Jeder gegen jeden" }
 func (textsDE) TournamentHint(min, max int) string {
 	return "Ein Turnier braucht " + strconv.Itoa(min) + " bis " + strconv.Itoa(max) + " Spieler; die Reihenfolge wird ausgelost, jedes Spiel hat die Einstellungen hier."
 }
-func (textsDE) OneLeg() string { return "1 Leg" }
+func (textsDE) LegsToWin() string   { return "Legs zum Sieg" }
+func (textsDE) SetsToWin() string   { return "Sets zum Sieg" }
+func (textsDE) MoreOptions() string { return "Weitere Optionen" }
 func (textsDE) LegsHint() string {
 	return "Wer auscheckt, gewinnt das Leg sofort; jedes Leg beginnt der Nächste. Mit Sets gilt das pro Set."
 }
