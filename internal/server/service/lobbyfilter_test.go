@@ -22,6 +22,7 @@ func TestLobbyFilterMatch(t *testing.T) {
 	atc := game.Settings{Mode: game.ModeAroundTheClock, Legs: 1, Sets: 1, Rules: &aroundtheclock.Settings{}}
 	atcBull := game.Settings{Mode: game.ModeAroundTheClock, Legs: 1, Sets: 1, Rules: &aroundtheclock.Settings{Bull: true}}
 	cricketStd := game.Settings{Mode: game.ModeCricket, Legs: 1, Sets: 1, Rules: &cricket.Settings{Variant: cricket.VariantStandard}}
+	cricketTen := game.Settings{Mode: game.ModeCricket, Legs: 1, Sets: 1, Rules: &cricket.Settings{Variant: cricket.VariantStandard, FromTen: true}}
 
 	tests := []struct {
 		name   string
@@ -48,6 +49,9 @@ func TestLobbyFilterMatch(t *testing.T) {
 		{"the bull never fits X01", LobbyFilter{Rules: AroundTheClockFilter{Bull: No}}, lobbyOf(x501, false, ""), false},
 		{"cricket variant", LobbyFilter{Rules: CricketFilter{Variant: cricket.VariantStandard}}, lobbyOf(cricketStd, false, ""), true},
 		{"other cricket variant", LobbyFilter{Rules: CricketFilter{Variant: cricket.VariantCutThroat}}, lobbyOf(cricketStd, false, ""), false},
+		{"cricket from ten", LobbyFilter{Rules: CricketFilter{FromTen: Yes}}, lobbyOf(cricketTen, false, ""), true},
+		{"cricket from ten, a cricket from fifteen", LobbyFilter{Rules: CricketFilter{FromTen: Yes}}, lobbyOf(cricketStd, false, ""), false},
+		{"cricket from fifteen, a cricket from ten", LobbyFilter{Rules: CricketFilter{FromTen: No}}, lobbyOf(cricketTen, false, ""), false},
 		{"any cricket variant", LobbyFilter{Rules: CricketFilter{}}, lobbyOf(cricketStd, false, ""), true},
 		{"the variant never fits X01", LobbyFilter{Rules: CricketFilter{}}, lobbyOf(x501, false, ""), false},
 		{"check-out", LobbyFilter{Rules: X01Filter{OutMode: x01.OutModeDouble}}, lobbyOf(x501, false, ""), true},
@@ -108,8 +112,8 @@ func TestLobbyFilterFromQuery(t *testing.T) {
 	if got, want := LobbyFilterFromQuery(q), (LobbyFilter{Mode: game.ModeAroundTheClock, Rules: AroundTheClockFilter{Bull: Yes, MultiplierSkips: No}}); got != want {
 		t.Errorf("Around the Clock: got %+v, want %+v", got, want)
 	}
-	q, _ = url.ParseQuery("mode=cricket&variant=cut-throat&bull=yes")
-	if got, want := LobbyFilterFromQuery(q), (LobbyFilter{Mode: game.ModeCricket, Rules: CricketFilter{Variant: cricket.VariantCutThroat}}); got != want {
+	q, _ = url.ParseQuery("mode=cricket&variant=cut-throat&from_ten=yes&bull=yes")
+	if got, want := LobbyFilterFromQuery(q), (LobbyFilter{Mode: game.ModeCricket, Rules: CricketFilter{Variant: cricket.VariantCutThroat, FromTen: Yes}}); got != want {
 		t.Errorf("Cricket: got %+v, want %+v", got, want)
 	}
 	q, _ = url.ParseQuery("mode=cricket&variant=nonsense")

@@ -233,7 +233,7 @@ func TestCricketMark(t *testing.T) {
 	t.Parallel()
 	for marks, want := range []struct{ lines, circles int }{{0, 0}, {1, 0}, {2, 0}, {2, 1}, {2, 1}} {
 		var b strings.Builder
-		if err := cricketMark(uint8(marks)).Render(context.Background(), &b); err != nil {
+		if err := cricketMark(marks).Render(context.Background(), &b); err != nil {
 			t.Fatal(err)
 		}
 		if got := strings.Count(b.String(), "<line "); got != want.lines {

@@ -1,22 +1,17 @@
-// Package cricket is the game mode Cricket: the players close the numbers 15 to 20 and
-// the bull by hitting each of them three times; further hits on a number score while an
-// opponent hasn't closed it yet.
+// Package cricket is the game mode Cricket: the players close the numbers 15 to 20 (or
+// 10 to 20, see Settings.FromTen) and the bull by hitting each of them three times;
+// further hits on a number score while an opponent hasn't closed it yet.
 package cricket
 
 import (
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/sj14/darts-o-mat/internal/common/dartboard"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/turn"
 	"github.com/sj14/darts-o-mat/internal/server/domain/throw"
 )
-
-// Targets are the numbers of the game, in the order a scoreboard shows them.
-var Targets = [NumTargets]uint8{20, 19, 18, 17, 16, 15, dartboard.BullNumber}
-
-// NumTargets is how many numbers a player has to close.
-const NumTargets = 7
 
 // MarksToClose is how many marks close a number: a single counts one, a double two and
 // a triple three; the bull one and the bullseye two.
@@ -56,6 +51,22 @@ func (v *Variant) UnmarshalText(text []byte) error {
 
 type Settings struct {
 	Variant Variant `json:"variant"`
+	// FromTen plays the numbers 10 to 20 instead of 15 to 20, known as "Tactics".
+	FromTen bool `bun:",notnull,default:false" json:"from_ten"`
+}
+
+// Targets returns the numbers of the game, in the order a scoreboard shows them: from the
+// 20 down to the 15 (or the 10), then the bull.
+func (s Settings) Targets() []uint8 {
+	lowest := uint8(15)
+	if s.FromTen {
+		lowest = 10
+	}
+	var targets []uint8
+	for n := uint8(20); n >= lowest; n-- {
+		targets = append(targets, n)
+	}
+	return append(targets, dartboard.BullNumber)
 }
 
 func (s Settings) Validate() error {
@@ -67,9 +78,9 @@ func (s Settings) Validate() error {
 
 type PlayerState struct {
 	PlayerID int64 `json:"player_id"`
-	// Marks per number of Targets in the current leg, 0 to MarksToClose.
-	Marks  [NumTargets]uint8 `json:"marks"`
-	Points int               `json:"points"` // in the current leg
+	// Marks per number of State.Targets in the current leg, 0 to MarksToClose.
+	Marks  []int `json:"marks"`
+	Points int   `json:"points"` // in the current leg
 	turn.Record
 	Stats Stats `json:"stats"`
 }
@@ -95,7 +106,10 @@ type Stats struct {
 
 type State struct {
 	turn.State
-	Variant Variant       `json:"variant"`
+	Variant Variant `json:"variant"`
+	// Targets are the numbers of the game, in the order of the players' marks. They follow
+	// from the settings (rules.from_ten), so they aren't part of the JSON.
+	Targets []uint8       `json:"-"`
 	Players []PlayerState `json:"players"`
 	// Turns lists every turn in the order they were thrown; the last one may still be in progress.
 	Turns []Turn `json:"turns"`
@@ -139,7 +153,7 @@ func (s State) Player(id int64) (PlayerState, bool) {
 	return PlayerState{}, false
 }
 
-// Dead reports whether the number Targets[k] is dead: every player still in the game has
+// Dead reports whether the number s.Targets[k] is dead: every player still in the game has
 // closed it, so more marks on it score nothing.
 func (s State) Dead(k int) bool {
 	for _, p := range s.Players {
@@ -152,15 +166,15 @@ func (s State) Dead(k int) bool {
 
 // PlayLog replays a game's log of darts and takeouts, see Play.
 func PlayLog(s Settings, playerIDs []int64, log turn.Log) (State, error) {
-	st := State{Variant: s.Variant, Turns: []Turn{}, hits: map[int64]bool{}}
+	st := State{Variant: s.Variant, Targets: s.Targets(), Turns: []Turn{}, hits: map[int64]bool{}}
 	for _, id := range playerIDs {
-		st.Players = append(st.Players, PlayerState{PlayerID: id})
+		st.Players = append(st.Players, PlayerState{PlayerID: id, Marks: make([]int, len(st.Targets))})
 	}
 
 	t := log.Turn(len(st.Players))
 	t.OnLegStart = func() {
 		for i := range st.Players {
-			st.Players[i].Marks, st.Players[i].Points = [NumTargets]uint8{}, 0
+			st.Players[i].Marks, st.Players[i].Points = make([]int, len(st.Targets)), 0
 		}
 	}
 	t.OnLeave = func() int { return st.winner(s.Variant, t) }
@@ -210,21 +224,21 @@ func PlayLog(s Settings, playerIDs []int64, log turn.Log) (State, error) {
 // of its marks scores while an opponent still has the number open. It returns the marks
 // that counted and the points scored.
 func (st *State) throw(v Variant, t *turn.Turn, d throw.Dart) (marks, points int) {
-	k := targetIndex(d)
+	k := st.targetIndex(d)
 	if k < 0 {
 		return 0, 0
 	}
 	p := &st.Players[t.Player]
-	hits := uint8(d.Segment.Multiplier())
+	hits := d.Segment.Multiplier()
 	closing := min(hits, MarksToClose-p.Marks[k])
 	p.Marks[k] += closing
-	marks = int(closing)
-	extra := int(hits - closing)
+	marks = closing
+	extra := hits - closing
 	if extra == 0 {
 		return marks, 0
 	}
 
-	value := int(Targets[k]) * extra
+	value := int(st.Targets[k]) * extra
 	open := 0 // opponents still in the game who haven't closed the number
 	for i := range st.Players {
 		o := &st.Players[i]
@@ -290,16 +304,11 @@ func (st *State) wins(v Variant, t *turn.Turn, i int) bool {
 	return true
 }
 
-// targetIndex returns the index in Targets of the number the dart hit, -1 for a miss or
+// targetIndex returns the index in st.Targets of the number the dart hit, -1 for a miss or
 // a number that isn't part of the game.
-func targetIndex(d throw.Dart) int {
+func (st *State) targetIndex(d throw.Dart) int {
 	if d.Segment == dartboard.Miss {
 		return -1
 	}
-	for k, n := range Targets {
-		if n == d.Number {
-			return k
-		}
-	}
-	return -1
+	return slices.Index(st.Targets, d.Number)
 }

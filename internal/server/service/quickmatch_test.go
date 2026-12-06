@@ -56,7 +56,7 @@ func TestQuickMatch(t *testing.T) {
 	}
 	// Cricket is played the standard way.
 	if v, err := s.QuickMatch(ctx, register(t, s, "dora"), game.ModeCricket, nil); err != nil || v.Started || !IsQuickMatch(v.Game) ||
-		v.Game.Rules.(*cricket.Settings).Variant != cricket.VariantStandard {
+		v.Game.Rules.(*cricket.Settings).Variant != cricket.VariantStandard || v.Game.Rules.(*cricket.Settings).FromTen {
 		t.Errorf("dora's cricket: started %v, %+v, %v; want a waiting standard quick match", v.Started, v.Game.Settings, err)
 	}
 }

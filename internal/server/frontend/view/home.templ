@@ -304,7 +304,7 @@ templ newGame(m HomeModel) {
 			<div class="grid gap-3 sm:grid-cols-2">
 				@modeTile(game.ModeX01, m.Mode, "X01", T(ctx).X01Description(), "501")
 				@modeTile(game.ModeAroundTheClock, m.Mode, T(ctx).AroundTheClock(), T(ctx).AroundTheClockDescription(), "1→20")
-				@modeTile(game.ModeCricket, m.Mode, T(ctx).Cricket(), T(ctx).CricketDescription(), "15–20")
+				@modeTile(game.ModeCricket, m.Mode, T(ctx).Cricket(), T(ctx).CricketDescription(), T(ctx).CricketFifteenToTwenty())
 			</div>
 			switch m.Mode {
 				case game.ModeX01:
@@ -356,6 +356,13 @@ templ newGame(m HomeModel) {
 								}
 							</div>
 							<p class={ hintClass }>{ T(ctx).CricketVariantHint() }</p>
+						}
+						@fieldset(T(ctx).CricketNumbers()) {
+							<div class="flex flex-wrap gap-2">
+								@choice("from_ten", "", cricketNumbersName(T(ctx), false), !rules.FromTen)
+								@choice("from_ten", "yes", cricketNumbersName(T(ctx), true), rules.FromTen)
+							</div>
+							<p class={ hintClass }>{ T(ctx).CricketNumbersHint() }</p>
 						}
 						@commonOptions(m, T(ctx).Cricket())
 					</form>

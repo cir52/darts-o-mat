@@ -74,11 +74,12 @@ func (f AroundTheClockFilter) Match(r game.Rules) bool {
 // CricketFilter narrows down the settings of cricket.
 type CricketFilter struct {
 	Variant cricket.Variant // 0 for any
+	FromTen Choice          // the numbers 10 to 20 instead of 15 to 20
 }
 
 func (f CricketFilter) Match(r game.Rules) bool {
 	rules, ok := r.(*cricket.Settings)
-	return ok && (f.Variant == 0 || rules.Variant == f.Variant)
+	return ok && (f.Variant == 0 || rules.Variant == f.Variant) && f.FromTen.matches(rules.FromTen)
 }
 
 // rulesFilters read the filter of a mode's settings from the query, one per mode.
@@ -98,7 +99,7 @@ var rulesFilters = map[game.Mode]func(url.Values) RulesFilter{
 		return AroundTheClockFilter{Bull: choiceFrom(q.Get("bull")), MultiplierSkips: choiceFrom(q.Get("multiplier_skips"))}
 	},
 	game.ModeCricket: func(q url.Values) RulesFilter {
-		var f CricketFilter
+		f := CricketFilter{FromTen: choiceFrom(q.Get("from_ten"))}
 		var v cricket.Variant
 		if v.UnmarshalText([]byte(q.Get("variant"))) == nil {
 			f.Variant = v
@@ -154,10 +155,11 @@ func (f LobbyFilter) Apply(lobbies []OpenLobby) []OpenLobby {
 
 // LobbyFilterFromQuery reads the filter from the query of a request: format, mode and the
 // settings of the mode (see rulesFilters: start_score and out_mode for x01, bull and
-// multiplier_skips for around_the_clock, yes or no, variant for cricket), legs, sets,
-// bull_off and board_only (yes or no), and form=yes for about the own strength. The
-// settings of a mode count only with the mode, as the form shows them only then. A value
-// that means nothing is left out rather than refused, so an old link still shows a list.
+// multiplier_skips for around_the_clock, yes or no, variant and from_ten (yes or no) for
+// cricket), legs, sets, bull_off and board_only (yes or no), and form=yes for about the
+// own strength. The settings of a mode count only with the mode, as the form shows them
+// only then. A value that means nothing is left out rather than refused, so an old link
+// still shows a list.
 func LobbyFilterFromQuery(q url.Values) LobbyFilter {
 	var f LobbyFilter
 	switch format := q.Get("format"); tournament.Format(format) {

@@ -344,6 +344,10 @@ type Texts interface {
 	CricketDescription() string
 	CricketVariant() string
 	CricketVariantHint() string
+	CricketNumbers() string
+	CricketFifteenToTwenty() string
+	CricketTenToTwenty() string
+	CricketNumbersHint() string
 	StartScore() string
 	CheckOutWith() string
 	AnyDart() string

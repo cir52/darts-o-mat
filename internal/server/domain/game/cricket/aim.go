@@ -9,17 +9,17 @@ import (
 // number it hasn't closed, once all are closed the highest number that still scores.
 func Aim(_ Settings, st State, playerID int64) throw.Dart {
 	p, _ := st.Player(playerID)
-	for k, n := range Targets {
+	for k, n := range st.Targets {
 		if p.Marks[k] < MarksToClose {
 			return best(n)
 		}
 	}
-	for k, n := range Targets {
+	for k, n := range st.Targets {
 		if !st.Dead(k) {
 			return best(n)
 		}
 	}
-	return best(Targets[0])
+	return best(st.Targets[0])
 }
 
 // best is the field of a number that scores the most marks: the treble, or the bullseye.

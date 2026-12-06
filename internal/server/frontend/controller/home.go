@@ -186,7 +186,7 @@ func gameFromForm(r *http.Request) (game.Game, error) {
 		if err := variant.UnmarshalText([]byte(r.FormValue("variant"))); err != nil {
 			return g, fmt.Errorf("%w: %w", service.ErrInvalid, err)
 		}
-		g.Rules = &cricket.Settings{Variant: variant}
+		g.Rules = &cricket.Settings{Variant: variant, FromTen: r.FormValue("from_ten") != ""}
 	}
 	return g, nil
 }
