@@ -49,11 +49,11 @@ func call(m reflect.Value) string {
 		case in == timeType:
 			args = append(args, reflect.ValueOf(time.Date(2026, time.October, 30, 20, 0, 0, 0, time.UTC)))
 		case in.Kind() == reflect.String:
-			args = append(args, reflect.ValueOf("Anna"))
+			args = append(args, reflect.ValueOf("Anna").Convert(in))
 		case in.Kind() == reflect.Int:
-			args = append(args, reflect.ValueOf(2))
+			args = append(args, reflect.ValueOf(2).Convert(in))
 		case in.Kind() == reflect.Float64:
-			args = append(args, reflect.ValueOf(0.5))
+			args = append(args, reflect.ValueOf(0.5).Convert(in))
 		default:
 			panic("no example argument for " + in.String())
 		}

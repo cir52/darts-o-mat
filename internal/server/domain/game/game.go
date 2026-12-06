@@ -36,6 +36,16 @@ const (
 	ModeCricket        Mode = "cricket"
 )
 
+// Discipline names the settings of a mode whose figures can't be compared with those of
+// its usual games (StandardDiscipline), e.g. the marks per round of a cricket with more
+// numbers: the statistics and the form count each discipline of a mode for itself. The
+// mode decides which of its settings make another discipline (DisciplineOf); a discipline's
+// name is only unique within its mode.
+type Discipline string
+
+// StandardDiscipline is the discipline of a mode's usual games.
+const StandardDiscipline Discipline = ""
+
 // Settings are how a game is played: the mode with its settings, legs, sets, bulling
 // off. A tournament has them once for all its games. Both store them as
 // columns of their own table, except the mode's settings (a table per mode).
@@ -53,6 +63,9 @@ type Settings struct {
 	// SettingsID is the row of the mode's settings in the mode's own table, set by the
 	// store (the games of a tournament share the row of the tournament).
 	SettingsID int64 `bun:",notnull,default:0" json:"-"`
+	// Discipline is DisciplineOf the rules, set by the store when it saves them, so that SQL
+	// can narrow the darts of a heatmap down to it.
+	Discipline Discipline `bun:",notnull,default:''" json:"-"`
 	// Rules are the settings of the mode, a pointer to the type that fits Mode (see
 	// NewRules). To decode JSON, set Rules to NewRules(mode) first: json fills in what the
 	// interface points to.

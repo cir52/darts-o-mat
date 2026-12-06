@@ -306,7 +306,7 @@ func TestRematchWithBot(t *testing.T) {
 		{stats.AgainstPeople, 0, 0},
 		{stats.AgainstBots, 1, 1},
 	} {
-		sums, err := s.Stats(ctx, anna, "", tc.opponents)
+		sums, err := s.Stats(ctx, anna, stats.Filter{Opponents: tc.opponents})
 		if err != nil {
 			t.Fatal(err)
 		}

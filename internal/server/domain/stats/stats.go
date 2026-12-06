@@ -3,6 +3,8 @@ package stats
 
 import (
 	"math"
+	"net/url"
+	"slices"
 	"time"
 
 	"github.com/sj14/darts-o-mat/internal/server/domain/game"
@@ -81,7 +83,9 @@ type Result struct {
 	GameID   int64     `bun:",pk"`
 	PlayerID int64     `bun:",pk"`
 	Mode     game.Mode `bun:",notnull"`
-	Won      bool      `bun:",notnull"`
+	// Discipline is the game's, see game.Discipline.
+	Discipline game.Discipline `bun:",notnull,default:''"`
+	Won        bool            `bun:",notnull"`
 	// Bots is set when a bot played in the game: the statistics show the games against
 	// bots apart from those against people (Opponents).
 	Bots    bool `bun:",notnull,default:false"`
@@ -125,9 +129,45 @@ func OpponentsOf(s string) Opponents {
 	return AgainstPeople
 }
 
+// Filter narrows the statistics down: the heatmap to the darts of one mode (Mode, empty
+// for all), everything to one discipline (Discipline; the standard one of each mode when
+// it shows all modes), and the games to those against people or those against bots
+// (Opponents). Tournaments and the games left early are only among those against people,
+// as bots play in neither.
+type Filter struct {
+	Mode       game.Mode
+	Discipline game.Discipline
+	Opponents  Opponents
+}
+
+// FilterOf reads a filter from a query (?mode=cricket&discipline=…&opponents=bots): a mode
+// or discipline that doesn't exist means all modes or the standard discipline.
+func FilterOf(q url.Values) Filter {
+	f := Filter{Mode: game.Mode(q.Get("mode")), Opponents: OpponentsOf(q.Get("opponents"))}
+	if game.NewRules(f.Mode) == nil {
+		f.Mode = ""
+		return f
+	}
+	discipline := game.Discipline(q.Get("discipline"))
+	if slices.Contains(game.Disciplines(f.Mode), discipline) {
+		f.Discipline = discipline
+	}
+	return f
+}
+
 // Counts reports whether the result is of a game the statistics are narrowed down to.
-func (o Opponents) Counts(r Result) bool {
-	return r.Bots == (o == AgainstBots)
+func (f Filter) Counts(r Result) bool {
+	return r.Discipline == f.Discipline && r.Bots == (f.Opponents == AgainstBots)
+}
+
+// CountsTournament reports whether the finished tournament counts in the statistics.
+func (f Filter) CountsTournament(t TournamentResult) bool {
+	return t.Discipline == f.Discipline && f.Opponents == AgainstPeople
+}
+
+// CountsQuit reports whether the game or tournament left counts in the statistics.
+func (f Filter) CountsQuit(q Quit) bool {
+	return q.Discipline == f.Discipline && f.Opponents == AgainstPeople
 }
 
 // ResultsOf returns the result of every player of a game that is over (see
@@ -140,7 +180,7 @@ func ResultsOf(g game.Game, state game.State) []Result {
 	var results []Result
 	for id := range c.Records {
 		if r, ok := resultOf(state, id); ok {
-			r.GameID, r.Bots = g.ID, g.HasBots()
+			r.GameID, r.Discipline, r.Bots = g.ID, g.Discipline, g.HasBots()
 			results = append(results, r)
 		}
 	}
@@ -327,10 +367,11 @@ func FormWait(mode game.Mode, a, b float64) time.Duration {
 type TournamentResult struct {
 	bun.BaseModel `bun:"table:tournament_stats"`
 
-	TournamentID int64     `bun:",pk"`
-	PlayerID     int64     `bun:",pk"`
-	Mode         game.Mode `bun:",notnull"`
-	Won          bool      `bun:",notnull"`
+	TournamentID int64           `bun:",pk"`
+	PlayerID     int64           `bun:",pk"`
+	Mode         game.Mode       `bun:",notnull"`
+	Discipline   game.Discipline `bun:",notnull,default:''"`
+	Won          bool            `bun:",notnull"`
 }
 
 // record is the part of the summary every mode counts in: X01 for any other mode.
@@ -368,10 +409,11 @@ func best(current, darts int) int {
 type Quit struct {
 	bun.BaseModel `bun:"table:quits"`
 
-	PlayerID   int64     `bun:",pk"`
-	Tournament bool      `bun:",pk"` // TargetID is a tournament's, else a game's
-	TargetID   int64     `bun:",pk"`
-	Mode       game.Mode `bun:",notnull"`
+	PlayerID   int64           `bun:",pk"`
+	Tournament bool            `bun:",pk"` // TargetID is a tournament's, else a game's
+	TargetID   int64           `bun:",pk"`
+	Mode       game.Mode       `bun:",notnull"`
+	Discipline game.Discipline `bun:",notnull,default:''"`
 }
 
 // AddQuit adds a game or tournament the player left to the summary.

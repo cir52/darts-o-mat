@@ -11,8 +11,8 @@ import (
 	"github.com/sj14/darts-o-mat/internal/server/store/storetest"
 )
 
-// ListRecentResults gives each player's most recent results of the mode, at most the limit,
-// on both databases (a window function).
+// ListRecentResults gives each player's most recent results of the mode and discipline,
+// at most the limit, on both databases (a window function).
 func TestListRecentResults(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -44,15 +44,21 @@ func testListRecentResults(t *testing.T, st *Store) {
 	if err := st.AddResults(ctx, results); err != nil {
 		t.Fatal(err)
 	}
+	// Another discipline, stored on its own like the results of one game: in a batch Bun
+	// leaves out a column with a default whose first row is the zero value.
+	other := []stats.Result{{GameID: 4, PlayerID: 2, Mode: game.ModeX01, Discipline: "other"}}
+	if err := st.AddResults(ctx, other); err != nil {
+		t.Fatal(err)
+	}
 
-	got, err := st.ListRecentResults(ctx, []int64{1, 2}, game.ModeX01, 20)
+	got, err := st.ListRecentResults(ctx, []int64{1, 2}, game.ModeX01, game.StandardDiscipline, 20)
 	if err != nil {
 		t.Fatal(err)
 	}
 	games := map[int64][]int64{}
 	for _, r := range got {
-		if r.Mode != game.ModeX01 {
-			t.Errorf("a result of %s", r.Mode)
+		if r.Mode != game.ModeX01 || r.Discipline != game.StandardDiscipline {
+			t.Errorf("a result of %s, discipline %q", r.Mode, r.Discipline)
 		}
 		games[r.PlayerID] = append(games[r.PlayerID], r.GameID)
 	}

@@ -28,6 +28,11 @@ type mode struct {
 	play func(r Rules, playerIDs []int64, log turn.Log) (State, error)
 	// aim returns the field a bot aims at with its next dart, in the state play returned.
 	aim func(r Rules, st State, playerID int64) throw.Dart
+	// disciplines are the mode's disciplines besides StandardDiscipline, in the order the
+	// statistics offer them; discipline returns the one of a game with the rules r. Both
+	// are left out while every game of the mode is a standard one.
+	disciplines []Discipline
+	discipline  func(r Rules) Discipline
 }
 
 var modes = map[Mode]mode{
@@ -67,6 +72,25 @@ func NewRules(m Mode) Rules {
 		return def.rules()
 	}
 	return nil
+}
+
+// Disciplines returns the disciplines of the mode, StandardDiscipline first; nil for a
+// mode that doesn't exist.
+func Disciplines(m Mode) []Discipline {
+	def, ok := modes[m]
+	if !ok {
+		return nil
+	}
+	return append([]Discipline{StandardDiscipline}, def.disciplines...)
+}
+
+// DisciplineOf returns the discipline of a game of the mode with the rules r.
+func DisciplineOf(m Mode, r Rules) Discipline {
+	def, ok := modes[m]
+	if !ok || def.discipline == nil {
+		return StandardDiscipline
+	}
+	return def.discipline(r)
 }
 
 // validateRules checks that the rules are those of the mode, and valid.

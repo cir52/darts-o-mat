@@ -168,21 +168,29 @@ func (s *Service) OpenLobbies(ctx context.Context, acc account.Account) ([]OpenL
 	return lobbies, nil
 }
 
-// addForms fills in the forms of the players in the lobbies, in each lobby's mode, and
-// whether each lobby fits the account's own player (OpenLobby.Fits).
+// formKey is what a form is worked out for: a mode and one of its disciplines, whose
+// figures can't be mixed.
+type formKey struct {
+	mode       game.Mode
+	discipline game.Discipline
+}
+
+// addForms fills in the forms of the players in the lobbies, in each lobby's mode and
+// discipline, and whether each lobby fits the account's own player (OpenLobby.Fits).
 func (s *Service) addForms(ctx context.Context, acc account.Account, lobbies []OpenLobby) error {
-	ids := map[game.Mode][]int64{}
+	ids := map[formKey][]int64{}
 	for _, l := range lobbies {
-		if len(ids[l.Settings.Mode]) == 0 {
-			ids[l.Settings.Mode] = []int64{acc.PlayerID}
+		key := formKey{l.Settings.Mode, l.Settings.Discipline}
+		if len(ids[key]) == 0 {
+			ids[key] = []int64{acc.PlayerID}
 		}
 		for _, p := range l.Joined {
-			ids[l.Settings.Mode] = append(ids[l.Settings.Mode], p.ID)
+			ids[key] = append(ids[key], p.ID)
 		}
 	}
-	forms := map[game.Mode]map[int64]float64{}
-	for mode, players := range ids {
-		results, err := s.store.ListRecentResults(ctx, players, mode, stats.FormGames)
+	forms := map[formKey]map[int64]float64{}
+	for key, players := range ids {
+		results, err := s.store.ListRecentResults(ctx, players, key.mode, key.discipline, stats.FormGames)
 		if err != nil {
 			return err
 		}
@@ -190,16 +198,17 @@ func (s *Service) addForms(ctx context.Context, acc account.Account, lobbies []O
 		for _, r := range results {
 			byPlayer[r.PlayerID] = append(byPlayer[r.PlayerID], r)
 		}
-		forms[mode] = map[int64]float64{}
+		forms[key] = map[int64]float64{}
 		for id, rs := range byPlayer {
-			if form, ok := stats.Form(mode, rs); ok {
-				forms[mode][id] = form
+			if form, ok := stats.Form(key.mode, rs); ok {
+				forms[key][id] = form
 			}
 		}
 	}
 	for i, l := range lobbies {
+		key := formKey{l.Settings.Mode, l.Settings.Discipline}
 		for _, p := range l.Joined {
-			if form, ok := forms[l.Settings.Mode][p.ID]; ok {
+			if form, ok := forms[key][p.ID]; ok {
 				if lobbies[i].Forms == nil {
 					lobbies[i].Forms = map[int64]float64{}
 				}
@@ -207,7 +216,7 @@ func (s *Service) addForms(ctx context.Context, acc account.Account, lobbies []O
 			}
 		}
 		lobbies[i].FitsAt = l.CreatedAt
-		if mine, ok := forms[l.Settings.Mode][acc.PlayerID]; ok {
+		if mine, ok := forms[key][acc.PlayerID]; ok {
 			lobbies[i].FitsAt = lobbies[i].fitsAt(mine)
 		}
 		lobbies[i].Fits = !s.now().Before(lobbies[i].FitsAt)

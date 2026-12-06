@@ -2,6 +2,7 @@ package game
 
 import (
 	"encoding/json"
+	"slices"
 	"testing"
 
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/aroundtheclock"
@@ -24,6 +25,23 @@ func TestRulesMustFitTheMode(t *testing.T) {
 		if err := s.Validate(); err == nil {
 			t.Errorf("%s: no error", name)
 		}
+	}
+}
+
+// Every mode has the standard discipline first, and its rules name one of its disciplines.
+func TestDisciplines(t *testing.T) {
+	t.Parallel()
+	for m := range modes {
+		disciplines := Disciplines(m)
+		if len(disciplines) == 0 || disciplines[0] != StandardDiscipline {
+			t.Errorf("%s: disciplines %q, want the standard one first", m, disciplines)
+		}
+		if d := DisciplineOf(m, NewRules(m)); !slices.Contains(disciplines, d) {
+			t.Errorf("%s: discipline %q isn't one of %q", m, d, disciplines)
+		}
+	}
+	if d := Disciplines("darts"); d != nil {
+		t.Errorf("disciplines of a mode that doesn't exist: %q", d)
 	}
 }
 

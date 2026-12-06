@@ -127,7 +127,9 @@ func selectRows(ctx context.Context, db bun.IDB, rows any, by map[int64][]*game.
 
 // saveSettings stores the mode's settings of a new game or tournament and sets its
 // SettingsID, unless it has one already: the games of a tournament use the tournament's.
+// It sets the Discipline of the settings as well.
 func saveSettings(ctx context.Context, db bun.IDB, s *game.Settings) error {
+	s.Discipline = game.DisciplineOf(s.Mode, s.Rules)
 	if s.SettingsID != 0 {
 		return nil
 	}

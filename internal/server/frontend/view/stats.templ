@@ -7,12 +7,13 @@ import (
 	"github.com/sj14/darts-o-mat/internal/server/domain/stats"
 )
 
-templ Stats(user string, summaries []stats.Summary, heatMode game.Mode, opponents stats.Opponents) {
+templ Stats(user string, summaries []stats.Summary, filter stats.Filter) {
 	@layout(T(ctx).NavStats(), user) {
 		@pageTitle(T(ctx).NavStats(), T(ctx).StatsHint())
 		<div id="stats" class="flex flex-col gap-6">
-			@modeFilter(heatMode, opponents)
-			@opponentsFilter(heatMode, opponents)
+			@modeFilter(filter)
+			@disciplineFilter(filter)
+			@opponentsFilter(filter)
 			for i, s := range summaries {
 				@panel("") {
 					<h2 class="mb-4 font-display text-3xl font-extrabold uppercase tracking-wide text-board-cream">
@@ -24,11 +25,11 @@ templ Stats(user string, summaries []stats.Summary, heatMode game.Mode, opponent
 							<span class="ml-3 font-sans text-base font-normal normal-case text-white/60" title={ T(ctx).RatingsReceived() }>👍 { strconv.Itoa(s.Reputation.Up) } · 👎 { strconv.Itoa(s.Reputation.Down) }</span>
 						}
 					</h2>
-					if !(showMode(heatMode, game.ModeX01) && s.X01.Any()) && !(showMode(heatMode, game.ModeAroundTheClock) && s.AroundTheClock.Any()) && !(showMode(heatMode, game.ModeCricket) && s.Cricket.Any()) {
+					if !(showMode(filter.Mode, game.ModeX01) && s.X01.Any()) && !(showMode(filter.Mode, game.ModeAroundTheClock) && s.AroundTheClock.Any()) && !(showMode(filter.Mode, game.ModeCricket) && s.Cricket.Any()) {
 						<p class="text-white/50">{ T(ctx).NoFinishedGames() }</p>
 					}
 					<div class="grid gap-6 md:grid-cols-2">
-						if showMode(heatMode, game.ModeX01) && s.X01.Any() {
+						if showMode(filter.Mode, game.ModeX01) && s.X01.Any() {
 							<div>
 								<h3 class={ labelClass }>X01</h3>
 								<div class="mb-3 grid grid-cols-3 gap-2">
@@ -50,13 +51,13 @@ templ Stats(user string, summaries []stats.Summary, heatMode game.Mode, opponent
 									@statRow(T(ctx).BestLeg(), orDash(s.X01.BestLeg > 0, T(ctx).NDarts(s.X01.BestLeg)))
 									@statRow(T(ctx).AvgLegTime(), orDash(s.X01.AvgLeg > 0, clock(s.X01.AvgLeg)))
 									@statRow(T(ctx).AvgGameTime(), orDash(s.X01.AvgGame > 0, clock(s.X01.AvgGame)))
-									if opponents == stats.AgainstPeople {
+									if filter.Opponents == stats.AgainstPeople {
 										@statRow(T(ctx).LeftEarly(), strconv.Itoa(s.X01.GamesLeft)+" / "+strconv.Itoa(s.X01.TournamentsLeft))
 									}
 								</dl>
 							</div>
 						}
-						if showMode(heatMode, game.ModeAroundTheClock) && s.AroundTheClock.Any() {
+						if showMode(filter.Mode, game.ModeAroundTheClock) && s.AroundTheClock.Any() {
 							<div>
 								<h3 class={ labelClass }>{ T(ctx).AroundTheClock() }</h3>
 								<div class="mb-3 grid grid-cols-3 gap-2">
@@ -76,13 +77,13 @@ templ Stats(user string, summaries []stats.Summary, heatMode game.Mode, opponent
 									@statRow(T(ctx).BestLeg(), orDash(s.AroundTheClock.BestLeg > 0, T(ctx).NDarts(s.AroundTheClock.BestLeg)))
 									@statRow(T(ctx).AvgLegTime(), orDash(s.AroundTheClock.AvgLeg > 0, clock(s.AroundTheClock.AvgLeg)))
 									@statRow(T(ctx).AvgGameTime(), orDash(s.AroundTheClock.AvgGame > 0, clock(s.AroundTheClock.AvgGame)))
-									if opponents == stats.AgainstPeople {
+									if filter.Opponents == stats.AgainstPeople {
 										@statRow(T(ctx).LeftEarly(), strconv.Itoa(s.AroundTheClock.GamesLeft)+" / "+strconv.Itoa(s.AroundTheClock.TournamentsLeft))
 									}
 								</dl>
 							</div>
 						}
-						if showMode(heatMode, game.ModeCricket) && s.Cricket.Any() {
+						if showMode(filter.Mode, game.ModeCricket) && s.Cricket.Any() {
 							<div>
 								<h3 class={ labelClass }>{ T(ctx).Cricket() }</h3>
 								<div class="mb-3 grid grid-cols-3 gap-2">
@@ -102,7 +103,7 @@ templ Stats(user string, summaries []stats.Summary, heatMode game.Mode, opponent
 									@statRow(T(ctx).BestLeg(), orDash(s.Cricket.BestLeg > 0, T(ctx).NDarts(s.Cricket.BestLeg)))
 									@statRow(T(ctx).AvgLegTime(), orDash(s.Cricket.AvgLeg > 0, clock(s.Cricket.AvgLeg)))
 									@statRow(T(ctx).AvgGameTime(), orDash(s.Cricket.AvgGame > 0, clock(s.Cricket.AvgGame)))
-									if opponents == stats.AgainstPeople {
+									if filter.Opponents == stats.AgainstPeople {
 										@statRow(T(ctx).LeftEarly(), strconv.Itoa(s.Cricket.GamesLeft)+" / "+strconv.Itoa(s.Cricket.TournamentsLeft))
 									}
 								</dl>
@@ -158,21 +159,34 @@ templ heatmap(h stats.Heat) {
 	</div>
 }
 
-// modeFilter narrows the statistics and the heatmaps down to the games of one mode.
-templ modeFilter(selected game.Mode, opponents stats.Opponents) {
+// modeFilter narrows the statistics and the heatmaps down to the games of one mode, in
+// its standard discipline.
+templ modeFilter(f stats.Filter) {
 	<nav class="flex flex-wrap items-center gap-2" aria-label={ T(ctx).NavStats() }>
-		@statsFilterLink(statsURL("", opponents), selected == "", T(ctx).AllModes())
-		@statsFilterLink(statsURL(game.ModeX01, opponents), selected == game.ModeX01, "X01")
-		@statsFilterLink(statsURL(game.ModeAroundTheClock, opponents), selected == game.ModeAroundTheClock, T(ctx).AroundTheClock())
-		@statsFilterLink(statsURL(game.ModeCricket, opponents), selected == game.ModeCricket, T(ctx).Cricket())
+		@statsFilterLink(statsURL(stats.Filter{Opponents: f.Opponents}), f.Mode == "", T(ctx).AllModes())
+		@statsFilterLink(statsURL(stats.Filter{Mode: game.ModeX01, Opponents: f.Opponents}), f.Mode == game.ModeX01, "X01")
+		@statsFilterLink(statsURL(stats.Filter{Mode: game.ModeAroundTheClock, Opponents: f.Opponents}), f.Mode == game.ModeAroundTheClock, T(ctx).AroundTheClock())
+		@statsFilterLink(statsURL(stats.Filter{Mode: game.ModeCricket, Opponents: f.Opponents}), f.Mode == game.ModeCricket, T(ctx).Cricket())
 	</nav>
 }
 
+// disciplineFilter chooses one discipline of the mode (see game.Discipline), only when
+// the mode has more than one.
+templ disciplineFilter(f stats.Filter) {
+	if disciplines := game.Disciplines(f.Mode); len(disciplines) > 1 {
+		<nav class="flex flex-wrap items-center gap-2" aria-label={ T(ctx).Disciplines() }>
+			for _, d := range disciplines {
+				@statsFilterLink(statsURL(stats.Filter{Mode: f.Mode, Discipline: d, Opponents: f.Opponents}), f.Discipline == d, T(ctx).DisciplineName(f.Mode, d))
+			}
+		</nav>
+	}
+}
+
 // opponentsFilter shows the games against people or those against bots.
-templ opponentsFilter(mode game.Mode, selected stats.Opponents) {
+templ opponentsFilter(f stats.Filter) {
 	<nav class="flex flex-wrap items-center gap-2" aria-label={ T(ctx).Opponents() }>
-		@statsFilterLink(statsURL(mode, stats.AgainstPeople), selected == stats.AgainstPeople, T(ctx).AgainstPeople())
-		@statsFilterLink(statsURL(mode, stats.AgainstBots), selected == stats.AgainstBots, T(ctx).AgainstBots())
+		@statsFilterLink(statsURL(stats.Filter{Mode: f.Mode, Discipline: f.Discipline, Opponents: stats.AgainstPeople}), f.Opponents == stats.AgainstPeople, T(ctx).AgainstPeople())
+		@statsFilterLink(statsURL(stats.Filter{Mode: f.Mode, Discipline: f.Discipline, Opponents: stats.AgainstBots}), f.Opponents == stats.AgainstBots, T(ctx).AgainstBots())
 	</nav>
 }
 

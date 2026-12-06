@@ -187,7 +187,7 @@ func TestLeavingCountsForWhoLeft(t *testing.T) {
 	_, _ = acceptGame(ctx, s, carla, id, nil)
 
 	left := func(acc account.Account) int {
-		got, err := s.Stats(ctx, acc, "", stats.AgainstPeople)
+		got, err := s.Stats(ctx, acc, stats.Filter{})
 		if err != nil {
 			t.Fatal(err)
 		}

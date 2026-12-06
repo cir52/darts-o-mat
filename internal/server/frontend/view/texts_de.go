@@ -615,6 +615,7 @@ func (textsDE) AddBot() string          { return "Bot hinzufügen" }
 func (textsDE) AgainstPeople() string   { return "Gegen Menschen" }
 func (textsDE) AgainstBots() string     { return "Gegen Bots" }
 func (textsDE) Opponents() string       { return "Gegner" }
+func (textsDE) Disciplines() string     { return "Disziplinen" }
 func (textsDE) BotStrength() string     { return "Stärke" }
 func (textsDE) BotMark(spread, strength string) string {
 	return "(Bot, " + spread + ", " + strength + ")"

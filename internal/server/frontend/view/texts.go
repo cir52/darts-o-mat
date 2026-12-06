@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/sj14/darts-o-mat/internal/common/i18n"
+	"github.com/sj14/darts-o-mat/internal/server/domain/game"
 )
 
 // Texts are the texts of the web interface, one method per text (see internal/common/i18n). English
@@ -430,6 +431,9 @@ type Texts interface {
 	AgainstPeople() string
 	AgainstBots() string
 	Opponents() string
+	Disciplines() string
+	// DisciplineName names a discipline of the mode (game.Disciplines).
+	DisciplineName(mode game.Mode, d game.Discipline) string
 	BotStrength() string
 	BotMark(spread, strength string) string
 	BotAverage(average float64) string

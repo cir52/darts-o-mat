@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/sj14/darts-o-mat/internal/common/buildinfo"
+	"github.com/sj14/darts-o-mat/internal/server/domain/game"
 )
 
 // textsEN are the English texts, the default language: complete, so every other
@@ -634,7 +635,14 @@ func (textsEN) AddBot() string          { return "Add bot" }
 func (textsEN) AgainstPeople() string   { return "Against people" }
 func (textsEN) AgainstBots() string     { return "Against bots" }
 func (textsEN) Opponents() string       { return "Opponents" }
+func (textsEN) Disciplines() string     { return "Disciplines" }
 func (textsEN) BotStrength() string     { return "Strength" }
+
+// DisciplineName: every discipline besides the standard one gets its name here, in every
+// language.
+func (textsEN) DisciplineName(mode game.Mode, d game.Discipline) string {
+	return "Standard"
+}
 func (textsEN) BotMark(spread, strength string) string {
 	return "(bot, " + spread + ", " + strength + ")"
 }

@@ -5,6 +5,7 @@ import (
 	"encoding"
 	"fmt"
 	"math"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -987,13 +988,16 @@ func botSliderValue(t Texts, mode game.Mode, position int) string {
 	return spreadMM(t, spreadUM) + " " + botStrength(t, mode, spreadUM)
 }
 
-// statsURL is the statistics page narrowed down to a mode (empty for all) and opponents.
-func statsURL(mode game.Mode, opponents stats.Opponents) string {
-	url := "/stats?mode=" + string(mode)
-	if opponents != stats.AgainstPeople {
-		url += "&opponents=" + string(opponents)
+// statsURL is the statistics page narrowed down by the filter, as stats.FilterOf reads it.
+func statsURL(f stats.Filter) string {
+	link := "/stats?mode=" + string(f.Mode)
+	if f.Discipline != game.StandardDiscipline {
+		link += "&discipline=" + url.QueryEscape(string(f.Discipline))
 	}
-	return url
+	if f.Opponents != stats.AgainstPeople {
+		link += "&opponents=" + string(f.Opponents)
+	}
+	return link
 }
 
 // turnLabel names a step of x01.TurnScores: 60+, …, 180 (which can't be exceeded).

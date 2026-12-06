@@ -30,30 +30,32 @@ func (store *Store) ListResults(ctx context.Context, playerIDs []int64) ([]stats
 	return results, err
 }
 
-// ListRecentResults returns the stored results of the players in games of the mode, the
-// most recent limit of them per player.
-func (store *Store) ListRecentResults(ctx context.Context, playerIDs []int64, mode game.Mode, limit int) ([]stats.Result, error) {
+// ListRecentResults returns the stored results of the players in games of the mode and
+// discipline, the most recent limit of them per player.
+func (store *Store) ListRecentResults(ctx context.Context, playerIDs []int64, mode game.Mode, discipline game.Discipline, limit int) ([]stats.Result, error) {
 	results := []stats.Result{}
 	if len(playerIDs) == 0 {
 		return results, nil
 	}
 	ranked := store.db.NewSelect().Model((*stats.Result)(nil)).ColumnExpr("*").
 		ColumnExpr("ROW_NUMBER() OVER (PARTITION BY player_id ORDER BY game_id DESC) AS n").
-		Where("player_id IN (?)", bun.In(playerIDs)).Where("mode = ?", mode)
+		Where("player_id IN (?)", bun.In(playerIDs)).Where("mode = ?", mode).Where("discipline = ?", discipline)
 	err := store.db.NewSelect().Model(&results).ModelTableExpr("(?) AS result", ranked).Where("n <= ?", limit).Scan(ctx)
 	return results, err
 }
 
 // ListPositions returns where the cameras saw the player's most recent darts, at most
-// limit of them; with a mode only those of games of that mode. It finds them through the
+// limit of them, of games of the discipline; with a mode only those of games of that mode
+// (with all modes the discipline is the standard one of each). It finds them through the
 // player's games (indexes game_players_player_id and darts_game_id), so it doesn't read
 // all darts ever thrown, nor needs an index of its own on the largest table.
-func (store *Store) ListPositions(ctx context.Context, playerID int64, mode game.Mode, limit int64) ([]dartboard.Point, error) {
+func (store *Store) ListPositions(ctx context.Context, playerID int64, mode game.Mode, discipline game.Discipline, limit int64) ([]dartboard.Point, error) {
 	var darts []throw.Dart
 	played := store.db.NewSelect().Model((*game.Participant)(nil)).Column("participant.game_id").
-		Where("participant.player_id = ?", playerID)
+		Join("JOIN games ON games.id = participant.game_id").
+		Where("participant.player_id = ?", playerID).Where("games.discipline = ?", discipline)
 	if mode != "" {
-		played = played.Join("JOIN games ON games.id = participant.game_id").Where("games.mode = ?", mode)
+		played = played.Where("games.mode = ?", mode)
 	}
 	err := store.db.NewSelect().Model(&darts).Column("x", "y").
 		Where("dart.game_id IN (?)", played).

@@ -100,7 +100,7 @@ func (s *Service) leave(ctx context.Context, acc account.Account, v GameView) (G
 		if err := s.abortGame(ctx, &v.Game); err != nil {
 			return GameView{}, err
 		}
-		if err := s.recordQuits(ctx, v.Game.Mode, false, gameID, quits); err != nil {
+		if err := s.recordQuits(ctx, v.Game.Settings, false, gameID, quits); err != nil {
 			return GameView{}, err
 		}
 		return s.viewWithRematch(ctx, acc, v.Game)
@@ -114,7 +114,7 @@ func (s *Service) leave(ctx context.Context, acc account.Account, v GameView) (G
 			return GameView{}, err
 		}
 	}
-	if err := s.recordQuits(ctx, v.Game.Mode, false, gameID, quits); err != nil {
+	if err := s.recordQuits(ctx, v.Game.Settings, false, gameID, quits); err != nil {
 		return GameView{}, err
 	}
 	s.notifyGame(v.Game)
@@ -179,16 +179,16 @@ func (s *Service) leaveTournament(ctx context.Context, acc account.Account, t to
 		return err
 	}
 	if voluntary {
-		return s.recordQuits(ctx, t.Mode, true, t.ID, v.Mine)
+		return s.recordQuits(ctx, t.Settings, true, t.ID, v.Mine)
 	}
 	return nil
 }
 
 // recordQuits stores that the players left a running game or tournament (stats.Quit).
-func (s *Service) recordQuits(ctx context.Context, mode game.Mode, isTournament bool, targetID int64, playerIDs []int64) error {
+func (s *Service) recordQuits(ctx context.Context, settings game.Settings, isTournament bool, targetID int64, playerIDs []int64) error {
 	quits := make([]stats.Quit, len(playerIDs))
 	for i, id := range playerIDs {
-		quits[i] = stats.Quit{PlayerID: id, Tournament: isTournament, TargetID: targetID, Mode: mode}
+		quits[i] = stats.Quit{PlayerID: id, Tournament: isTournament, TargetID: targetID, Mode: settings.Mode, Discipline: settings.Discipline}
 	}
 	return s.store.AddQuits(ctx, quits)
 }

@@ -1,6 +1,7 @@
 package stats
 
 import (
+	"net/url"
 	"testing"
 	"time"
 
@@ -138,6 +139,53 @@ func TestFormWaitValues(t *testing.T) {
 	}
 }
 
+// The statistics count each discipline of a mode on its own: its games, tournaments and
+// games left.
+func TestFilterDiscipline(t *testing.T) {
+	t.Parallel()
+	const other game.Discipline = "other"
+	for _, tc := range []struct {
+		filter     Filter
+		discipline game.Discipline
+		counts     bool
+	}{
+		{Filter{}, game.StandardDiscipline, true},
+		{Filter{}, other, false},
+		{Filter{Discipline: other}, other, true},
+		{Filter{Discipline: other}, game.StandardDiscipline, false},
+	} {
+		if got := tc.filter.Counts(Result{Discipline: tc.discipline}); got != tc.counts {
+			t.Errorf("%+v: a game of %q counts %v, want %v", tc.filter, tc.discipline, got, tc.counts)
+		}
+		if got := tc.filter.CountsTournament(TournamentResult{Discipline: tc.discipline}); got != tc.counts {
+			t.Errorf("%+v: a tournament of %q counts %v, want %v", tc.filter, tc.discipline, got, tc.counts)
+		}
+		if got := tc.filter.CountsQuit(Quit{Discipline: tc.discipline}); got != tc.counts {
+			t.Errorf("%+v: a game left of %q counts %v, want %v", tc.filter, tc.discipline, got, tc.counts)
+		}
+	}
+}
+
+// FilterOf takes only modes and disciplines that exist.
+func TestFilterOf(t *testing.T) {
+	t.Parallel()
+	for query, want := range map[string]Filter{
+		"":                                     {},
+		"mode=cricket":                         {Mode: game.ModeCricket},
+		"mode=darts&discipline=x":              {},
+		"mode=cricket&discipline=no-such-rule": {Mode: game.ModeCricket},
+		"mode=x01&opponents=bots":              {Mode: game.ModeX01, Opponents: AgainstBots},
+	} {
+		q, err := url.ParseQuery(query)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := FilterOf(q); got != want {
+			t.Errorf("FilterOf(%q) = %+v, want %+v", query, got, want)
+		}
+	}
+}
+
 // The statistics show the games against people or those against bots, each on its own.
 func TestOpponents(t *testing.T) {
 	t.Parallel()
@@ -155,12 +203,20 @@ func TestOpponents(t *testing.T) {
 	} {
 		var s Summary
 		for _, r := range results {
-			if tc.opponents.Counts(r) {
+			if (Filter{Opponents: tc.opponents}).Counts(r) {
 				s.AddResult(r)
 			}
 		}
 		if s.X01.Games != tc.games || s.X01.Wins != tc.wins {
 			t.Errorf("against %q: games %d, wins %d; want %d, %d", tc.opponents, s.X01.Games, s.X01.Wins, tc.games, tc.wins)
+		}
+		// Bots play in no tournament, and leaving a game with a bot isn't recorded.
+		people := tc.opponents == AgainstPeople
+		if got := (Filter{Opponents: tc.opponents}).CountsTournament(TournamentResult{}); got != people {
+			t.Errorf("against %q: a tournament counts %v", tc.opponents, got)
+		}
+		if got := (Filter{Opponents: tc.opponents}).CountsQuit(Quit{}); got != people {
+			t.Errorf("against %q: a game left counts %v", tc.opponents, got)
 		}
 	}
 }
