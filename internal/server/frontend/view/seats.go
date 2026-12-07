@@ -8,6 +8,10 @@ import (
 	"github.com/sj14/darts-o-mat/internal/server/service"
 )
 
+// lobbyFieldClass holds the field of a form to add to the lobby: all as high as a text
+// input, also a select and the bot's slider, so the labels and buttons of a row line up.
+const lobbyFieldClass = "flex h-11.5 items-center"
+
 // lobbyModel is the lobby of a game or a tournament as lobbyPanel shows it.
 type lobbyModel struct {
 	base   string // the page of the game or tournament, the lobby's actions are below it

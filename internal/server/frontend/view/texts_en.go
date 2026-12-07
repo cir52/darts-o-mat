@@ -57,7 +57,6 @@ func (textsEN) InvitedToGame() string { return "You're invited to this game." }
 func (textsEN) Accept() string        { return "Accept" }
 func (textsEN) Decline() string       { return "Decline" }
 func (textsEN) GuestMark() string     { return "(guest)" }
-func (textsEN) Joined() string        { return "in" }
 func (textsEN) Accepted() string      { return "accepted" }
 func (textsEN) Invited() string       { return "invited" }
 func (textsEN) Uninvite() string      { return "Withdraw" }
@@ -637,8 +636,8 @@ func (textsEN) StartsWhenFull() string {
 	return "Open for strangers: it starts by itself once every seat is taken."
 }
 func (textsEN) StartTournament() string { return "Start tournament" }
-func (textsEN) AddGuest() string        { return "Add guest" }
-func (textsEN) AddBot() string          { return "Add bot" }
+func (textsEN) NewGuest() string        { return "New guest" }
+func (textsEN) Bot() string             { return "Bot" }
 func (textsEN) AgainstPeople() string   { return "Against people" }
 func (textsEN) AgainstBots() string     { return "Against bots" }
 func (textsEN) Opponents() string       { return "Opponents" }

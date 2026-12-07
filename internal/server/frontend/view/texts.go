@@ -52,7 +52,6 @@ type Texts interface {
 	Accept() string
 	Decline() string
 	GuestMark() string
-	Joined() string
 	Accepted() string
 	Invited() string
 	Uninvite() string
@@ -431,8 +430,8 @@ type Texts interface {
 	FirstPlayerHint() string
 	StartsWhenFull() string
 	StartTournament() string
-	AddGuest() string
-	AddBot() string
+	NewGuest() string
+	Bot() string
 	AgainstPeople() string
 	AgainstBots() string
 	Opponents() string

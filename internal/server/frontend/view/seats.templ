@@ -44,8 +44,8 @@ templ lobbyPanel(m lobbyModel) {
 			@lobbyAdd(m)
 		}
 		if m.canPlay && !m.Open() {
-			<form method="post" action={ templ.URL(m.url("/start")) } class="flex flex-wrap items-center gap-3">
-				<button type="submit" class={ btnAccent } disabled?={ !m.startable() }>
+			<form method="post" action={ templ.URL(m.url("/start")) } class="flex flex-col items-start border-t border-white/10 pt-4">
+				<button type="submit" class={ btnAccent, btnLarge } disabled?={ !m.startable() }>
 					if m.tournament {
 						{ T(ctx).StartTournament() }
 					} else {
@@ -53,20 +53,21 @@ templ lobbyPanel(m lobbyModel) {
 					}
 				</button>
 				if !m.canStart {
-					<span class={ hintClass }>{ T(ctx).ErrNotReady() }</span>
+					<p class={ hintClass }>{ T(ctx).ErrNotReady() }</p>
 				} else if !m.startable() {
-					<span class={ hintClass }>{ T(ctx).ErrTournamentPlayers(tournament.MinPlayers, tournament.MaxPlayers) }</span>
+					<p class={ hintClass }>{ T(ctx).ErrTournamentPlayers(tournament.MinPlayers, tournament.MaxPlayers) }</p>
 				}
 			</form>
 		}
 	}
 }
 
-// lobbySeatRow is a player of the lobby: their name and board, whether they are in or
-// invited, and for the viewer's own the board to choose and taking them out.
+// lobbySeatRow is a player of the lobby: their name and board, whether they are invited,
+// and for the viewer's own the board to choose and taking them out. Who is in needs no
+// mark: everyone in the list is, unless invited.
 templ lobbySeatRow(m lobbyModel, s lobbySeat) {
-	<li class="flex flex-wrap items-center justify-between gap-2 py-3">
-		<span class="font-display text-2xl font-semibold">
+	<li class="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
+		<span class={ "min-w-0 flex-1 font-display text-2xl font-semibold", templ.KV("text-white/50", s.pending) }>
 			{ displayName(ctx, s.player) }
 			if s.botSpreadUM > 0 {
 				<span class="font-sans text-sm font-normal text-white/50">{ T(ctx).BotMark(spreadMM(T(ctx), s.botSpreadUM), botStrength(T(ctx), m.mode, s.botSpreadUM)) }</span>
@@ -77,49 +78,50 @@ templ lobbySeatRow(m lobbyModel, s lobbySeat) {
 				<span class="ml-1 font-sans text-sm font-normal text-white/50">📷 { s.board }</span>
 			}
 		</span>
-		<span class="flex flex-wrap items-center gap-2">
-			if s.mine && !s.pending && s.botSpreadUM == 0 && m.canPlay && len(m.boards) > 0 {
-				// Choosing saves at once: htmx posts it and swaps in the lobby of the answer (the
-				// page); without JavaScript the button does.
-				<form
-					method="post"
-					action={ templ.URL(m.url("/players/" + strconv.FormatInt(s.player.ID, 10) + "/board")) }
-					hx-post={ m.url("/players/" + strconv.FormatInt(s.player.ID, 10) + "/board") }
-					hx-trigger="change"
-					hx-target={ m.target }
-					hx-select={ m.target }
-					hx-swap="outerHTML"
-					class="flex items-center gap-1"
-				>
-					@seatBoardSelect(m.boards, s.boardID, m.BoardOnly)
-					<noscript><button type="submit" class={ btnSecondary, btnSmall }>{ T(ctx).Save() }</button></noscript>
+		if s.mine && !s.pending && s.botSpreadUM == 0 && m.canPlay && len(m.boards) > 0 {
+			// Choosing saves at once: htmx posts it and swaps in the lobby of the answer (the
+			// page); without JavaScript the button does.
+			<form
+				method="post"
+				action={ templ.URL(m.url("/players/" + strconv.FormatInt(s.player.ID, 10) + "/board")) }
+				hx-post={ m.url("/players/" + strconv.FormatInt(s.player.ID, 10) + "/board") }
+				hx-trigger="change"
+				hx-target={ m.target }
+				hx-select={ m.target }
+				hx-swap="outerHTML"
+				class="flex items-center gap-1"
+			>
+				@seatBoardSelect(m.boards, s.boardID, m.BoardOnly)
+				<noscript><button type="submit" class={ btnSecondary, btnSmall }>{ T(ctx).Save() }</button></noscript>
+			</form>
+		}
+		if s.pending {
+			<span class="animate-pulse rounded-full bg-amber-400/20 px-3 py-1 text-sm text-amber-300">{ T(ctx).Invited() }</span>
+			if m.canPlay {
+				<form method="post" action={ templ.URL(m.url("/invitations/" + strconv.FormatInt(s.player.ID, 10) + "/withdraw")) }>
+					@seatRemoveButton(T(ctx).Uninvite())
 				</form>
 			}
-			if s.pending {
-				<span class="animate-pulse rounded-full bg-amber-400/20 px-3 py-1 text-sm text-amber-300">{ T(ctx).Invited() }</span>
-				if m.canPlay {
-					<form method="post" action={ templ.URL(m.url("/invitations/" + strconv.FormatInt(s.player.ID, 10) + "/withdraw")) }>
-						<button type="submit" class={ btnDanger, btnSmall }>{ T(ctx).Uninvite() }</button>
-					</form>
+		} else if s.mine && m.canPlay {
+			// Taking out the viewer's last player is leaving: it asks like the button to leave.
+			<form
+				method="post"
+				action={ templ.URL(m.url("/players/" + strconv.FormatInt(s.player.ID, 10) + "/remove")) }
+				if m.lastOfMine(s) {
+					data-confirm={ m.leaveConfirm }
+					onsubmit="return confirm(this.dataset.confirm)"
 				}
-			} else {
-				<span class="rounded-full bg-board-green/20 px-3 py-1 text-sm text-emerald-300">{ T(ctx).Joined() }</span>
-				if s.mine && m.canPlay {
-					// Taking out the viewer's last player is leaving: it asks like the button to leave.
-					<form
-						method="post"
-						action={ templ.URL(m.url("/players/" + strconv.FormatInt(s.player.ID, 10) + "/remove")) }
-						if m.lastOfMine(s) {
-							data-confirm={ m.leaveConfirm }
-							onsubmit="return confirm(this.dataset.confirm)"
-						}
-					>
-						<button type="submit" class="rounded-full px-2 text-white/40 transition hover:bg-board-red/30 hover:text-red-300" title={ T(ctx).RemoveFromLobby() } aria-label={ T(ctx).RemoveFromLobby() }>✕</button>
-					</form>
-				}
-			}
-		</span>
+			>
+				@seatRemoveButton(T(ctx).RemoveFromLobby())
+			</form>
+		}
 	</li>
+}
+
+// seatRemoveButton is the ✕ at the end of a seat that takes the player out or withdraws
+// the invitation; label says which.
+templ seatRemoveButton(label string) {
+	<button type="submit" class="rounded-full px-2 py-1 text-white/40 transition hover:bg-board-red/30 hover:text-red-300" title={ label } aria-label={ label }>✕</button>
 }
 
 // seatBoardSelect is boardSelect with the seat's board selected.
@@ -138,78 +140,97 @@ templ seatBoardSelect(boards []board.Board, selected *int64, required bool) {
 	</label>
 }
 
-// lobbyAdd adds the account's players or a new guest (on the board of its other players,
-// changed at the seat), or invites a friend.
+// lobbyAdd adds the account's players, a new guest or a bot (on the board of its other
+// players, changed at the seat), or invites a friend: a labeled field each with its button,
+// two per row where there is room.
 templ lobbyAdd(m lobbyModel) {
 	if !m.Open() || !m.Full(len(m.seats)) {
-		<div class="flex flex-col gap-3 border-t border-white/10 pt-4">
+		<div class="grid gap-4 border-t border-white/10 pt-4 sm:grid-cols-2">
 			if len(m.choices.Players) > 0 {
-				<form method="post" action={ templ.URL(m.url("/players")) } class="flex flex-wrap items-center gap-2">
-					<select name="player_id" class={ inputClass, "w-auto!" } aria-label={ T(ctx).Players() }>
+				@lobbyAddForm(T(ctx).Players(), m.url("/players"), T(ctx).Add()) {
+					<select name="player_id" class={ inputClass, "h-full" }>
 						for _, p := range m.choices.Players {
 							<option value={ strconv.FormatInt(p.ID, 10) }>{ p.Name }</option>
 						}
 					</select>
-					<button type="submit" class={ btnSecondary }>{ T(ctx).Add() }</button>
-				</form>
+				}
 			}
-			<form method="post" action={ templ.URL(m.url("/players")) } class="flex flex-wrap items-center gap-2">
-				<input type="text" name="name" required class={ inputClass, "w-48!" } placeholder={ T(ctx).GuestName() } aria-label={ T(ctx).GuestName() }/>
-				<button type="submit" class={ btnSecondary }>{ T(ctx).AddGuest() }</button>
-			</form>
-			if m.bots {
-				@botAdd(m)
+			@lobbyAddForm(T(ctx).NewGuest(), m.url("/players"), T(ctx).Add()) {
+				<input type="text" name="name" required class={ inputClass, "h-full" } placeholder={ T(ctx).GuestName() }/>
 			}
 			if len(m.choices.Friends) > 0 {
-				<form method="post" action={ templ.URL(m.url("/invitations")) } class="flex flex-wrap items-center gap-2">
-					<select name="username" class={ inputClass, "w-auto!" } aria-label={ T(ctx).InviteFriends() }>
+				@lobbyAddForm(T(ctx).InviteFriends(), m.url("/invitations"), T(ctx).Invite()) {
+					<select name="username" class={ inputClass, "h-full" }>
 						for _, f := range m.choices.Friends {
 							<option value={ f.Username }>{ friendChoiceLabel(T(ctx), f) }</option>
 						}
 					</select>
-					<button type="submit" class={ btnSecondary }>{ T(ctx).Invite() }</button>
-				</form>
+				}
 			} else if !m.choices.HasFriends {
-				<p class={ hintClass }>{ T(ctx).NoFriendsBefore() }<a href="/friends" class={ linkClass }>{ T(ctx).NavFriends() }</a>{ T(ctx).NoFriendsAfter() }</p>
+				<div>
+					<span class={ labelClass }>{ T(ctx).InviteFriends() }</span>
+					<p class="text-sm text-white/50">{ T(ctx).NoFriendsBefore() }<a href="/friends" class={ linkClass }>{ T(ctx).NavFriends() }</a>{ T(ctx).NoFriendsAfter() }</p>
+				</div>
+			}
+			if m.bots {
+				@botAdd(m)
 			}
 		</div>
 	}
 }
 
-// botAdd adds a bot with the strength chosen on a slider right of the button (below it on a
-// phone): the spread of its darts on a log scale from the weakest to the strongest. The
-// strength it plays follows the slider live (htmx asks the server, which owns the table),
-// one request at a time and then the latest position (hx-sync), so it follows while
-// dragging and ends at the right value. The form sends the slider's position and keeps it
-// when the lobby is swapped in live (hx-preserve). autocomplete="off": the browser would
-// restore the slider's old position on a reload or Back, but not the value shown next to it.
+// lobbyAddForm is a form of lobbyAdd: the label above the field (the children) and the
+// button next to it.
+templ lobbyAddForm(label, action, button string) {
+	<form method="post" action={ templ.URL(action) } class="flex items-end gap-2">
+		<label class="flex min-w-0 flex-1 flex-col">
+			<span class={ labelClass }>{ label }</span>
+			<span class={ lobbyFieldClass }>
+				{ children... }
+			</span>
+		</label>
+		<button type="submit" class={ btnSecondary, "shrink-0" }>{ button }</button>
+	</form>
+}
+
+// botAdd adds a bot with the strength chosen on a slider, laid out like lobbyAddForm: the
+// spread of its darts on a log scale from the weakest to the strongest. The strength it
+// plays shows next to the label and follows the slider live (htmx asks the server, which
+// owns the table), one request at a time and then the latest position (hx-sync), so it
+// follows while dragging and ends at the right value. The form sends the slider's position
+// and keeps it when the lobby is swapped in live (hx-preserve). autocomplete="off": the
+// browser would restore the slider's old position on a reload or Back, but not the value
+// shown next to it.
 templ botAdd(m lobbyModel) {
-	<form id="bot-add" hx-preserve="true" method="post" action={ templ.URL(m.url("/bots")) } class="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-		<button type="submit" class={ btnSecondary, "shrink-0 self-start sm:self-center" }>{ T(ctx).AddBot() }</button>
-		<label class="flex min-w-0 flex-1 flex-col gap-1 text-sm text-white/70" for="bot-strength">
-			<span class="flex flex-wrap items-baseline justify-between gap-2">
-				{ T(ctx).BotStrength() }
-				<output id="bot-strength-value" for="bot-strength" aria-live="polite" class="font-number text-base text-white">
+	<form id="bot-add" hx-preserve="true" method="post" action={ templ.URL(m.url("/bots")) } class="flex items-end gap-2">
+		<label class="flex min-w-0 flex-1 flex-col" for="bot-strength">
+			<span class={ labelClass, "flex flex-wrap items-baseline justify-between gap-x-2" }>
+				{ T(ctx).Bot() }
+				<output id="bot-strength-value" for="bot-strength" aria-live="polite" class="font-number text-sm font-normal normal-case tracking-normal text-white">
 					@BotStrengthValue(m.mode, bot.Position(bot.DefaultSpreadUM))
 				</output>
 			</span>
-			<input
-				type="range"
-				id="bot-strength"
-				name="position"
-				min="0"
-				max={ strconv.Itoa(bot.SliderSteps) }
-				step="1"
-				autocomplete="off"
-				value={ strconv.Itoa(bot.Position(bot.DefaultSpreadUM)) }
-				class="slider w-full text-emerald-300"
-				hx-get={ "/bots/strength?mode=" + string(m.mode) }
-				hx-trigger="input changed"
-				hx-sync="this:queue last"
-				hx-target="#bot-strength-value"
-				hx-swap="innerHTML"
-			/>
+			<span class={ lobbyFieldClass }>
+				<input
+					type="range"
+					id="bot-strength"
+					name="position"
+					min="0"
+					max={ strconv.Itoa(bot.SliderSteps) }
+					step="1"
+					autocomplete="off"
+					value={ strconv.Itoa(bot.Position(bot.DefaultSpreadUM)) }
+					aria-label={ T(ctx).BotStrength() }
+					class="slider w-full text-emerald-300"
+					hx-get={ "/bots/strength?mode=" + string(m.mode) }
+					hx-trigger="input changed"
+					hx-sync="this:queue last"
+					hx-target="#bot-strength-value"
+					hx-swap="innerHTML"
+				/>
+			</span>
 		</label>
+		<button type="submit" class={ btnSecondary, "shrink-0" }>{ T(ctx).Add() }</button>
 	</form>
 }
 

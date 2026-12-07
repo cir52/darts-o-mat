@@ -52,7 +52,6 @@ func (textsDE) InvitedToGame() string { return "Du bist zu diesem Spiel eingelad
 func (textsDE) Accept() string        { return "Zusagen" }
 func (textsDE) Decline() string       { return "Absagen" }
 func (textsDE) GuestMark() string     { return "(Gast)" }
-func (textsDE) Joined() string        { return "dabei" }
 func (textsDE) Accepted() string      { return "zugesagt" }
 func (textsDE) Invited() string       { return "eingeladen" }
 func (textsDE) Uninvite() string      { return "Ausladen" }
@@ -616,8 +615,8 @@ func (textsDE) StartsWhenFull() string {
 	return "Offen für Fremde: Es startet von selbst, sobald alle Plätze besetzt sind."
 }
 func (textsDE) StartTournament() string { return "Turnier starten" }
-func (textsDE) AddGuest() string        { return "Gast hinzufügen" }
-func (textsDE) AddBot() string          { return "Bot hinzufügen" }
+func (textsDE) NewGuest() string        { return "Neuer Gast" }
+func (textsDE) Bot() string             { return "Bot" }
 func (textsDE) AgainstPeople() string   { return "Gegen Menschen" }
 func (textsDE) AgainstBots() string     { return "Gegen Bots" }
 func (textsDE) Opponents() string       { return "Gegner" }
