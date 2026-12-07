@@ -47,3 +47,12 @@ jobs:
       - run: helm template t deploy/helm/darts-o-mat > /dev/null
       - run: helm template t deploy/helm/darts-o-mat --set config.database=postgres --set config.postgres.dsn=postgres://u:p@h/db --set replicaCount=3 > /dev/null
       - run: helm template t deploy/helm/darts-o-mat --set config.database=postgres --set postgresql.enabled=true --set config.turnstile.siteKey=s --set config.turnstile.secretKey=x --set pprof.enabled=true > /dev/null
+
+  # The Nix flake: an outdated vendorHash (after a change of go.sum) fails here
+  # instead of breaking the flake unnoticed.
+  nix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v32
+      - run: nix build .#darts-o-cam .#darts-o-mat
