@@ -23,6 +23,10 @@ const PostgresEnv = "DARTS_O_MAT_TEST_POSTGRES"
 
 // Postgres makes an empty database with the name on the server of PostgresEnv and returns
 // its data source name. It skips the test if PostgresEnv isn't set.
+//
+// A database left by an earlier run is emptied rather than dropped: DROP DATABASE waits for
+// a checkpoint, which after a run can take longer than pgdriver's read timeout of 10 s on a
+// slow disk, and the tests that make databases wait for one another's.
 func Postgres(t *testing.T, name string) string {
 	t.Helper()
 	dsn := os.Getenv(PostgresEnv)
@@ -32,15 +36,26 @@ func Postgres(t *testing.T, name string) string {
 	ctx := context.Background()
 	server := sql.OpenDB(pgdriver.NewConnector(pgdriver.WithDSN(dsn)))
 	defer server.Close()
-	for _, query := range []string{"DROP DATABASE IF EXISTS " + name + " WITH (FORCE)", "CREATE DATABASE " + name} {
-		if _, err := server.ExecContext(ctx, query); err != nil {
+	var exists bool
+	if err := server.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM pg_database WHERE datname = $1)", name).Scan(&exists); err != nil {
+		t.Fatal(err)
+	}
+	if !exists {
+		if _, err := server.ExecContext(ctx, "CREATE DATABASE "+name); err != nil {
 			t.Fatal(err)
 		}
 	}
+
 	u, err := url.Parse(dsn)
 	if err != nil {
 		t.Fatal(err)
 	}
 	u.Path = "/" + name
-	return u.String()
+	databaseDSN := u.String()
+	database := sql.OpenDB(pgdriver.NewConnector(pgdriver.WithDSN(databaseDSN)))
+	defer database.Close()
+	if _, err := database.ExecContext(ctx, "DROP SCHEMA public CASCADE; CREATE SCHEMA public"); err != nil {
+		t.Fatal(err)
+	}
+	return databaseDSN
 }
