@@ -35,6 +35,7 @@ type Texts interface {
 	// Game modes and settings.
 	AroundTheClock() string
 	Cricket() string
+	FreeThrow() string
 	CricketStandard() string
 	CricketCutThroat() string
 	WithBull() string
@@ -59,6 +60,10 @@ type Texts interface {
 	Uninvite() string
 	AbortGame() string
 	AbortGameConfirm() string
+	EndGame() string
+	EndGameConfirm() string
+	GameEnded() string
+	StatusEnded() string
 	PlayOnBoard() string
 	RemoveBoard() string
 	RemoveBoardConfirm() string
@@ -342,6 +347,7 @@ type Texts interface {
 	X01Description() string
 	AroundTheClockDescription() string
 	CricketDescription() string
+	FreeThrowDescription() string
 	CricketVariant() string
 	CricketVariantHint() string
 	StartScore() string
@@ -442,6 +448,7 @@ type Texts interface {
 	BotHitRate(rate float64) string
 	BotMPR(mpr float64) string
 	ErrNoBots() string
+	ErrEndless() string
 	ErrBotBoard() string
 	ErrBotSpread(min, max float64) string
 	ErrTooManyBots(max int) string
