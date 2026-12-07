@@ -46,6 +46,9 @@ type Discipline string
 // StandardDiscipline is the discipline of a mode's usual games.
 const StandardDiscipline Discipline = ""
 
+// CricketFromTen is the discipline of Cricket with the numbers 10 to 20 ("Tactics").
+const CricketFromTen Discipline = "10-20"
+
 // Settings are how a game is played: the mode with its settings, legs, sets, bulling
 // off. A tournament has them once for all its games. Both store them as
 // columns of their own table, except the mode's settings (a table per mode).

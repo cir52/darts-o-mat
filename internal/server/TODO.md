@@ -9,7 +9,7 @@ Open tasks of the [server](../../cmd/darts-o-mat/README.md). Tasks of the whole 
 ## Game modes
 
 - Game mode segment training (planned 2026-10-14, why `dartboard.Segment` knows the inner and outer single field): e.g. hit a given segment as often as possible. A new mode follows [AGENTS.md → game state](AGENTS.md#game-state).
-- Around the clock where only doubles or only triples count (wished 2026-10-24): a setting of the mode (migration for both databases), the hit rule, the start form, a hint on the keypad; roughly 80–120 lines. Its results are another [discipline](AGENTS.md#statistics) (its entry in `game/modes.go` and its name in `Texts.DisciplineName`).
+- Around the clock where only doubles or only triples count (wished 2026-10-24): a setting of the mode (migration for both databases), the hit rule, the start form, a hint on the keypad; roughly 80–120 lines. Its results are another [discipline](AGENTS.md#statistics) (its entry in `game/modes.go` and its name in `view.disciplineName`).
 
 ## Games
 
@@ -19,6 +19,7 @@ Open tasks of the [server](../../cmd/darts-o-mat/README.md). Tasks of the whole 
 - The game's settings in the lobby instead of the start form (asked 2026-10-22, put off by the user to finish the lobby first). Open question: who may change them until when, e.g. only while no other account is in, so strangers aren't surprised.
 - Reordering the players in the lobby (left out 2026-10-22; the order is drawn at the start).
 - Allow others to watch games if they know the link.
+- The bot's strength per discipline (left out 2026-12-07 with cricket's 10–20): the slider shows what a bot plays in the mode's standard discipline, as `bot.strengths` is measured per mode, so in a cricket of 10 to 20 the MPR it shows is too low (simulated: 1.96 instead of 1.74 at 20 mm, 1.01 instead of 0.78 at 40 mm). Would be a table per discipline from `bot.TestStrengths`, and `bot.Strength` taking the discipline.
 - Bots in tournaments, open games or quick matches (left out 2026-11-22: whoever joins an open game expects a person; build it if players ask for it).
 - Board-only open lobbies don't pass the rule on to a tournament's games, see [AGENTS.md → open games](AGENTS.md#open-games).
 - Rate limits for creating open games and quick matches.

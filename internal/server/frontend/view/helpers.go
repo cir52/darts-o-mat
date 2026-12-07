@@ -171,8 +171,12 @@ func modeName(t Texts, g game.Settings) string {
 		return label
 	case game.ModeCricket:
 		label := t.Cricket()
-		if r := g.Rules.(*cricket.Settings); r.Variant != cricket.VariantStandard {
+		r := g.Rules.(*cricket.Settings)
+		if r.Variant != cricket.VariantStandard {
 			label += ", " + cricketVariantName(t, r.Variant)
+		}
+		if r.FromTen {
+			label += ", " + t.CricketTenToTwenty()
 		}
 		return label
 	}
@@ -932,6 +936,24 @@ func cricketVariantName(t Texts, v cricket.Variant) string {
 		return t.CricketCutThroat()
 	}
 	return t.CricketStandard()
+}
+
+// disciplineName names a discipline of the mode (game.Disciplines) in the language of t:
+// every discipline besides the standard one gets its case here; cricket names its standard
+// one by its numbers too.
+func disciplineName(t Texts, mode game.Mode, d game.Discipline) string {
+	if mode == game.ModeCricket {
+		return cricketNumbersName(t, d == game.CricketFromTen)
+	}
+	return t.DisciplineStandard()
+}
+
+// cricketNumbersName names the numbers a cricket is played with, 10 to 20 or 15 to 20.
+func cricketNumbersName(t Texts, fromTen bool) string {
+	if fromTen {
+		return t.CricketTenToTwenty()
+	}
+	return t.CricketFifteenToTwenty()
 }
 
 // filterOption is one choice of a select of the lobby filter.

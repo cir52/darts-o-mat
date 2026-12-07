@@ -99,6 +99,10 @@ templ lobbyFilter(f service.LobbyFilter) {
 						{textValue(cricket.VariantStandard), cricketVariantName(T(ctx), cricket.VariantStandard)},
 						{textValue(cricket.VariantCutThroat), cricketVariantName(T(ctx), cricket.VariantCutThroat)},
 					})
+					@filterSelect("from_ten", T(ctx).CricketNumbers(), string(rules.FromTen), []filterOption{
+						{string(service.No), cricketNumbersName(T(ctx), false)},
+						{string(service.Yes), cricketNumbersName(T(ctx), true)},
+					})
 			}
 			@filterSelect("legs", T(ctx).Legs(), filterValue(f.Legs), numberOptions(1, 5))
 			@filterSelect("sets", T(ctx).Sets(), filterValue(f.Sets), append([]filterOption{{"1", T(ctx).NoSets()}}, numberOptions(2, 5)...))

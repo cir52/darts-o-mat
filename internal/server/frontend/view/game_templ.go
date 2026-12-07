@@ -6125,7 +6125,7 @@ func cricketMarks(st cricket.State, id int64, compact bool) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var308 = []any{"grid grid-cols-7 gap-1 text-center", templ.KV("mt-3", !compact), templ.KV("mt-1", compact)}
+			var templ_7745c5c3_Var308 = []any{"grid gap-1 text-center", templ.KV("grid-cols-7", len(st.Targets) == 7), templ.KV("grid-cols-6", len(st.Targets) != 7), templ.KV("mt-3", !compact), templ.KV("mt-1", compact)}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var308...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -6157,7 +6157,7 @@ func cricketMarks(st cricket.State, id int64, compact bool) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		for k, n := range cricket.Targets {
+		for k, n := range st.Targets {
 			closed := ps.Marks[k] >= cricket.MarksToClose
 			{
 				templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
@@ -6261,9 +6261,9 @@ func cricketMarks(st cricket.State, id int64, compact bool) templ.Component {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var315 string
-				templ_7745c5c3_Var315, templ_7745c5c3_Err = templruntime.NewAttributeExpression(T(ctx).NMarks(int(ps.Marks[k]))).Resolve(ctx)
+				templ_7745c5c3_Var315, templ_7745c5c3_Err = templruntime.NewAttributeExpression(T(ctx).NMarks(ps.Marks[k])).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/server/frontend/view/game.templ`, Line: 985, Col: 64}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/server/frontend/view/game.templ`, Line: 985, Col: 59}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var315)
 				if templ_7745c5c3_Err != nil {
@@ -6365,7 +6365,7 @@ func cricketMarks(st cricket.State, id int64, compact bool) templ.Component {
 // cricketMark draws the marks on a cricket number as lines of exact angles: a slash at
 // 45 degrees for one mark, an X (the strokes at 90 degrees to each other) for two, and
 // the X in a circle for a closed number. It fills its parent and takes the text's color.
-func cricketMark(marks uint8) templ.Component {
+func cricketMark(marks int) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {

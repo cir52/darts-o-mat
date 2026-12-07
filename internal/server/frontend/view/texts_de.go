@@ -482,11 +482,15 @@ func (textsDE) AroundTheClockDescription() string {
 	return "Die Zahlen 1 bis 20 der Reihe nach treffen."
 }
 func (textsDE) CricketDescription() string {
-	return "Schließe die 15 bis 20 und das Bull mit je drei Marks und punkte dann auf alles, was deine Gegner noch nicht geschlossen haben."
+	return "Schließe die 15 bis 20 (oder 10 bis 20) und das Bull mit je drei Marks und punkte dann auf alles, was deine Gegner noch nicht geschlossen haben."
 }
 func (textsDE) CricketVariant() string { return "Variante" }
 func (textsDE) CricketVariantHint() string {
 	return "Standard: Du punktest auf Zahlen, die deine Gegner noch nicht geschlossen haben, und gewinnst mit allen geschlossenen Zahlen, wenn niemand mehr Punkte hat. Cut-Throat: Die Punkte gehen stattdessen an deine Gegner, und du gewinnst, wenn niemand weniger hat."
+}
+func (textsDE) CricketNumbers() string { return "Zahlen" }
+func (textsDE) CricketNumbersHint() string {
+	return "10–20 nimmt die Zahlen 10 bis 14 dazu, auch bekannt als Tactics."
 }
 func (textsDE) StartScore() string           { return "Startpunkte" }
 func (textsDE) CheckOutWith() string         { return "Auschecken mit" }

@@ -137,7 +137,7 @@ func boardTargetsOf(v service.GameView, p progress) []uint8 {
 	}
 	if st, ok := v.State.(cricket.State); ok {
 		var open []uint8
-		for k, target := range cricket.Targets {
+		for k, target := range st.Targets {
 			if !st.Dead(k) {
 				open = append(open, target)
 			}
