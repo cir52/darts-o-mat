@@ -34,8 +34,8 @@ jobs:
       - run: go test ./...
       # The packaging tools are a module of their own, not covered by the commands above.
       - run: go -C tools vet ./...
-      # The installer of darts-o-cam.
-      - run: shellcheck -s bash install.sh install_test.sh
+      # The installer of darts-o-cam and the script for the flake's vendorHash.
+      - run: shellcheck -s bash install.sh install_test.sh nix/update-vendor-hash.sh
       - run: bash install_test.sh
 
   helm:

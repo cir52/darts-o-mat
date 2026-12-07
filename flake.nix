@@ -24,9 +24,9 @@
             ./tools/linuxpkg/darts-o-cam.desktop
           ];
         };
-        # The module's dependencies, the same for both programs: update it whenever go.sum
-        # changes (the failing build tells the new one).
-        vendorHash = "sha256-pOwF+YYCgMCQxbcw2JoGd4Rr69MH5KaQWF66sP6vhA0=";
+        # The module's dependencies, the same for both programs: update it with
+        # nix/update-vendor-hash.sh whenever go.sum changes.
+        vendorHash = "sha256-dMP9MTTU4gU+BtYvnHWibkav9nFnodsKapvEkkdZN4g=";
         # A revision instead of a release number: then the programs don't show the hint
         # about a newer release, Nix updates them.
         version = self.shortRev or self.dirtyShortRev or "dev";
