@@ -938,6 +938,16 @@ func cricketVariantName(t Texts, v cricket.Variant) string {
 	return t.CricketStandard()
 }
 
+// disciplineName names a discipline of the mode (game.Disciplines) in the language of t:
+// every discipline besides the standard one gets its case here; cricket names its standard
+// one by its numbers too.
+func disciplineName(t Texts, mode game.Mode, d game.Discipline) string {
+	if mode == game.ModeCricket {
+		return cricketNumbersName(t, d == game.CricketFromTen)
+	}
+	return t.DisciplineStandard()
+}
+
 // cricketNumbersName names the numbers a cricket is played with, 10 to 20 or 15 to 20.
 func cricketNumbersName(t Texts, fromTen bool) string {
 	if fromTen {

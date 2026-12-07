@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/sj14/darts-o-mat/internal/common/buildinfo"
-	"github.com/sj14/darts-o-mat/internal/server/domain/game"
 )
 
 // textsEN are the English texts, the default language: complete, so every other
@@ -646,14 +645,7 @@ func (textsEN) Opponents() string       { return "Opponents" }
 func (textsEN) Disciplines() string     { return "Disciplines" }
 func (textsEN) BotStrength() string     { return "Strength" }
 
-// DisciplineName: every discipline besides the standard one gets its name here, in every
-// language; cricket names its standard one by its numbers too.
-func (t textsEN) DisciplineName(mode game.Mode, d game.Discipline) string {
-	if mode == game.ModeCricket {
-		return cricketNumbersName(t, d == game.CricketFromTen)
-	}
-	return "Standard"
-}
+func (textsEN) DisciplineStandard() string { return "Standard" }
 func (textsEN) BotMark(spread, strength string) string {
 	return "(bot, " + spread + ", " + strength + ")"
 }
