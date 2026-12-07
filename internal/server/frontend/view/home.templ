@@ -357,13 +357,15 @@ templ newGame(m HomeModel) {
 							</div>
 							<p class={ hintClass }>{ T(ctx).CricketVariantHint() }</p>
 						}
-						@fieldset(T(ctx).CricketNumbers()) {
-							<div class="flex flex-wrap gap-2">
-								@choice("from_ten", "", cricketNumbersName(T(ctx), false), !rules.FromTen)
-								@choice("from_ten", "yes", cricketNumbersName(T(ctx), true), rules.FromTen)
-							</div>
-							<p class={ hintClass }>{ T(ctx).CricketNumbersHint() }</p>
-						}
+						<div class="group/numbers">
+							@fieldset(T(ctx).CricketNumbers()) {
+								<div class="flex flex-wrap gap-2">
+									@choice("from_ten", "", cricketNumbersName(T(ctx), false), !rules.FromTen)
+									@choice("from_ten", "yes", cricketNumbersName(T(ctx), true), rules.FromTen)
+								</div>
+								<p class={ hintClass, "hidden group-has-[:checked:not([value=''])]/numbers:block" }>{ T(ctx).CricketNumbersHint() }</p>
+							}
+						</div>
 						@commonOptions(m, T(ctx).Cricket())
 					</form>
 				default:
