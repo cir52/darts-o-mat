@@ -66,6 +66,17 @@ func (s *Service) AddBot(ctx context.Context, acc account.Account, gameID int64,
 	})
 }
 
+// lastBotSpread returns the spread in µm the account's bot last played the mode with, so
+// a new bot starts at the strength the account is used to; bot.DefaultSpreadUM if none of
+// its bots played the mode yet.
+func (s *Service) lastBotSpread(ctx context.Context, acc account.Account, mode game.Mode) (int, error) {
+	spreadUM, err := s.store.LastBotSpread(ctx, acc.ID, mode)
+	if err != nil || spreadUM == 0 {
+		return bot.DefaultSpreadUM, err
+	}
+	return spreadUM, nil
+}
+
 // freeBot returns a bot of the account that has no seat and isn't one of taken (the seats
 // of the lobby), else it makes another one, up to MaxBots (ErrTooManyBots). A new bot that
 // then can't take its seat is free for the next time. The caller holds the lock (s.lock).

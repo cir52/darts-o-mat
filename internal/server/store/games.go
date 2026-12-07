@@ -2,11 +2,13 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"time"
 
 	"github.com/sj14/darts-o-mat/internal/server/domain/board"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game"
+	"github.com/sj14/darts-o-mat/internal/server/domain/player"
 	"github.com/sj14/darts-o-mat/internal/server/domain/stats"
 	"github.com/sj14/darts-o-mat/internal/server/domain/throw"
 	"github.com/uptrace/bun"
@@ -394,4 +396,23 @@ func (store *Store) ListTimedGames(ctx context.Context, since time.Time) ([]game
 		Where("turn_seconds > 0 OR EXISTS (?)", bots).
 		Where("aborted_at IS NULL").
 		Where("started_at > ? OR EXISTS (?)", since, store.dartSince(since)))
+}
+
+// LastBotSpread returns the spread in µm of the account's bot that last took a seat in a
+// game of the mode, 0 if none of its bots ever played the mode. It picks the bots first
+// and finds their seats by the index game_players_player_id, so it reads only the seats of
+// the account's bots, not every seat.
+func (store *Store) LastBotSpread(ctx context.Context, accountID int64, mode game.Mode) (int, error) {
+	bots := store.db.NewSelect().Model((*player.Player)(nil)).Column("id").
+		Where("guest_of = ?", accountID).Where("bot = ?", true)
+	var spreadUM int
+	err := store.db.NewSelect().Model((*game.Participant)(nil)).Column("participant.bot_spread_um").
+		Join("JOIN games AS g ON g.id = participant.game_id").
+		Where("participant.player_id IN (?)", bots).Where("g.mode = ?", mode).
+		OrderExpr("participant.created_at DESC, participant.game_id DESC, participant.place DESC").
+		Limit(1).Scan(ctx, &spreadUM)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, nil
+	}
+	return spreadUM, err
 }
