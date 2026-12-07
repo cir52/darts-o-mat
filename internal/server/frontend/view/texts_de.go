@@ -482,7 +482,7 @@ func (textsDE) AroundTheClockDescription() string {
 	return "Die Zahlen 1 bis 20 der Reihe nach treffen."
 }
 func (textsDE) CricketDescription() string {
-	return "Schließe die 15 bis 20 und das Bull mit je drei Marks und punkte dann auf alles, was deine Gegner noch nicht geschlossen haben."
+	return "Schließe die 15 bis 20 (oder 10 bis 20) und das Bull mit je drei Marks und punkte dann auf alles, was deine Gegner noch nicht geschlossen haben."
 }
 func (textsDE) CricketVariant() string { return "Variante" }
 func (textsDE) CricketVariantHint() string {

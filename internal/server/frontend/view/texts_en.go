@@ -502,7 +502,7 @@ func (textsEN) AroundTheClockDescription() string {
 	return "Hit the numbers 1 to 20 in order."
 }
 func (textsEN) CricketDescription() string {
-	return "Close 15 to 20 and the bull with three marks each, then score on what your opponents haven't closed."
+	return "Close 15 to 20 (or 10 to 20) and the bull with three marks each, then score on what your opponents haven't closed."
 }
 func (textsEN) CricketVariant() string { return "Variant" }
 func (textsEN) CricketVariantHint() string {
