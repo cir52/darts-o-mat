@@ -630,13 +630,14 @@ func playerBoardName(v service.GameView, id int64) string {
 }
 
 // leaveLabel is the text of the button to leave a game: in a game of one account alone it
-// ends the game, so it says "abort" ("end" in a game without a winner, which nobody
-// aborts); in a tournament it ends the tournament.
+// ends the game, so it says "abort"; a game without a winner, which nobody aborts, it
+// "ends" once every player still in it is the viewer's (onlyMineStay); in a tournament it
+// ends the tournament.
 func leaveLabel(t Texts, v service.GameView) string {
 	switch {
 	case v.Game.TournamentID != nil:
 		return t.LeaveTournament()
-	case v.OnlyMine() && v.Game.Mode.Endless():
+	case v.Game.Mode.Endless() && onlyMineStay(v):
 		return t.EndGame()
 	case v.OnlyMine():
 		return t.AbortGame()
@@ -648,12 +649,23 @@ func leaveConfirm(t Texts, v service.GameView) string {
 	switch {
 	case v.Game.TournamentID != nil:
 		return t.LeaveTournamentConfirm()
-	case v.OnlyMine() && v.Game.Mode.Endless():
+	case v.Game.Mode.Endless() && onlyMineStay(v):
 		return t.EndGameConfirm()
 	case v.OnlyMine():
 		return t.AbortGameConfirm()
 	}
 	return t.LeaveGameConfirm()
+}
+
+// onlyMineStay reports whether every player still in the game (not left) is the viewer's:
+// then their leaving ends a game that one player may go on with alone (game.Mode.Endless).
+func onlyMineStay(v service.GameView) bool {
+	for _, p := range v.Game.Participants {
+		if !v.IsMine(p.PlayerID) && !v.Common().Records[p.PlayerID].Left {
+			return false
+		}
+	}
+	return true
 }
 
 // abortedText is what the page says of a game that ended without a winner: aborted, but a

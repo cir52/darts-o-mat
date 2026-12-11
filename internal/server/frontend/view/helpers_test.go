@@ -369,3 +369,29 @@ func TestFreeThrowHasNoVisitScore(t *testing.T) {
 		t.Errorf("player lines = %+v, want the darts thrown only, player 2 up", lines)
 	}
 }
+
+// In free throw one player may go on alone: leaving ends the game only for the last one in
+// it, also when the others left before.
+func TestFreeThrowLeaveEndsForTheLastOne(t *testing.T) {
+	t.Parallel()
+	players := []int64{1, 2}
+	entries := []throw.Dart{{PlayerID: 2, Leave: true}}
+	st, err := freethrow.PlayLog(freethrow.Settings{}, players, turn.Log{Entries: entries, PlayerIDs: players})
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := game.Game{Settings: game.Settings{Mode: game.ModeFreeThrow}, Participants: []game.Participant{{PlayerID: 1}, {PlayerID: 2}}}
+	texts := textsOf(i18n.English)
+
+	before := service.GameView{Game: g, Mine: []int64{1}}
+	if got := leaveLabel(texts, before); got != texts.LeaveGame() {
+		t.Errorf("with the other player in: %q, want %q", got, texts.LeaveGame())
+	}
+	alone := service.GameView{Game: g, Mine: []int64{1}, State: st, Darts: entries}
+	if got := leaveLabel(texts, alone); got != texts.EndGame() {
+		t.Errorf("after the other player left: %q, want %q", got, texts.EndGame())
+	}
+	if got := leaveConfirm(texts, alone); got != texts.EndGameConfirm() {
+		t.Errorf("confirm after the other player left: %q, want %q", got, texts.EndGameConfirm())
+	}
+}
