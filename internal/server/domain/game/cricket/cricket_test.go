@@ -380,6 +380,12 @@ func TestTurns(t *testing.T) {
 		t.Errorf("waiting=%v complete=%v, want a complete turn waiting for the takeout", st.WaitingForTakeout, st.Turns[0].Complete)
 	}
 
+	// A turn cut short by a skip (time up) is over as well.
+	st, _ = PlayLog(standard, []int64{1, 2}, turn.Log{Entries: append(d[:4:4], throw.Dart{Skip: true})})
+	if last := st.Turns[len(st.Turns)-1]; !last.Complete || len(last.Darts) != 1 {
+		t.Errorf("skipped turn = %+v, want complete", last)
+	}
+
 	// Winning ends the turn early.
 	st, _ = Play(standard, []int64{1}, darts(closeAll...))
 	if last := st.Turns[len(st.Turns)-1]; !last.Complete || len(last.Darts) != 2 {

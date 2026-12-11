@@ -862,13 +862,14 @@ templ x01HistoryRow(v service.GameView, t x01.Turn) {
 	</tr>
 }
 
-// turnDartsList lists the darts of a turn in the history.
+// turnDartsList lists the darts of a turn in the history, with "…" while the player still
+// throws it; an aborted game has no such turn.
 templ turnDartsList(v service.GameView, darts []throw.Dart, complete bool) {
 	<span class="inline-flex flex-wrap items-center gap-1.5">
 		for _, d := range darts {
 			@dartLink(v, d)
 		}
-		if !complete {
+		if !complete && !v.Game.Aborted() {
 			<span class="text-white/40">…</span>
 		}
 	</span>
