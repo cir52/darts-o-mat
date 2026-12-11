@@ -289,10 +289,13 @@ func TestTurns(t *testing.T) {
 		t.Errorf("turn in progress = %+v", last)
 	}
 
-	// A turn cut short by a skip (time up) is over as well.
+	// A turn cut short by a skip (time up) is over as well and counts in the stats.
 	st, _ = PlayLog(s, []int64{1, 2}, turn.Log{Entries: append(darts[:4:4], throw.Dart{Skip: true})})
 	if last := st.Turns[len(st.Turns)-1]; !last.Complete || len(last.Darts) != 1 {
 		t.Errorf("skipped turn = %+v, want complete", last)
+	}
+	if got := st.Players[1].Stats.HighestTurn; got != 20 {
+		t.Errorf("highest turn after the skipped one = %d, want its 20", got)
 	}
 }
 

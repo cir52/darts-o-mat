@@ -3,6 +3,7 @@ package x01
 import (
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/turn"
 	"github.com/sj14/darts-o-mat/internal/server/domain/throw"
@@ -195,7 +196,6 @@ func PlayLog(s Settings, playerIDs []int64, log turn.Log) (State, error) {
 		if bust {
 			p.Stats.Points -= turnStart - p.Remaining // the turn's earlier darts don't count
 			p.Remaining = turnStart
-			p.Stats.addTurn(0)
 			cur.Points, cur.Remaining, cur.Bust = 0, turnStart, true
 			t.End()
 			return nil
@@ -205,18 +205,12 @@ func PlayLog(s Settings, playerIDs []int64, log turn.Log) (State, error) {
 		p.Stats.Points += score
 		cur.Points, cur.Remaining = turnStart-p.Remaining, p.Remaining
 		if p.Remaining == 0 {
-			p.Stats.addTurn(turnStart)
 			p.Stats.Checkout = max(p.Stats.Checkout, turnStart)
 			cur.Checkout = true
 			t.Finish()
 			return nil
 		}
 		t.Advance()
-		// The turn is over after the third dart: the next player throws, or on a board
-		// everyone waits for the takeout.
-		if t.Dart == 0 || t.Waiting() {
-			p.Stats.addTurn(turnStart - p.Remaining)
-		}
 		return nil
 	})
 	if err != nil {
@@ -224,9 +218,14 @@ func PlayLog(s Settings, playerIDs []int64, log turn.Log) (State, error) {
 	}
 
 	// Only the turn still being thrown is open, also after a turn was cut short by a
-	// skip, by its player leaving or by a takeout.
+	// skip, by its player leaving or by a takeout. Every finished turn counts in its
+	// player's stats, with what it scored (0 when busted).
 	for i := range st.Turns {
-		st.Turns[i].Complete = i < len(st.Turns)-1 || !t.Throwing()
+		tr := &st.Turns[i]
+		tr.Complete = i < len(st.Turns)-1 || !t.Throwing()
+		if tr.Complete {
+			st.Players[slices.Index(playerIDs, tr.PlayerID)].Stats.addTurn(tr.Points)
+		}
 	}
 
 	for i := range st.Players {
