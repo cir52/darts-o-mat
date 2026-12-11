@@ -611,13 +611,14 @@ func playerBoardName(v service.GameView, id int64) string {
 	return v.BoardNames[id]
 }
 
-// leaveLabel is the text of the button to leave a game: in a game of one account alone it
-// ends the game, so it says "abort"; in a tournament it ends the tournament.
+// leaveLabel is the text of the button to leave a game: where leaving ends the game, in a
+// game of one account alone or when too few players or only bots would be left
+// (service.GameView.LeavingEnds), it says "abort"; in a tournament it ends the tournament.
 func leaveLabel(t Texts, v service.GameView) string {
 	switch {
 	case v.Game.TournamentID != nil:
 		return t.LeaveTournament()
-	case v.OnlyMine():
+	case v.OnlyMine() || v.LeavingEnds():
 		return t.AbortGame()
 	}
 	return t.LeaveGame()
@@ -627,7 +628,7 @@ func leaveConfirm(t Texts, v service.GameView) string {
 	switch {
 	case v.Game.TournamentID != nil:
 		return t.LeaveTournamentConfirm()
-	case v.OnlyMine():
+	case v.OnlyMine() || v.LeavingEnds():
 		return t.AbortGameConfirm()
 	}
 	return t.LeaveGameConfirm()

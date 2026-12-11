@@ -302,6 +302,9 @@ func TestOnlyBotsLeft(t *testing.T) {
 	if err := s.Start(ctx, anna, GameLobby(id)); err != nil {
 		t.Fatal(err)
 	}
+	if v, _ := s.Game(ctx, anna, id); !v.LeavingEnds() {
+		t.Error("anna leaving the bots: doesn't end the game, want the leave button to say so")
+	}
 	for range game.MaxSkips {
 		waitFor(t, s, id, "anna's turn", upIs(anna.PlayerID))
 		offset.Add(int64(2 * time.Minute))
