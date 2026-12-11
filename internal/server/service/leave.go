@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/sj14/darts-o-mat/internal/server/domain/account"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game"
@@ -79,25 +80,16 @@ func (s *Service) leave(ctx context.Context, acc account.Account, v GameView) (G
 		return GameView{}, nil
 	}
 
-	var leaving []int64
-	for _, id := range v.Mine {
-		if !v.Common().Records[id].Left {
-			leaving = append(leaving, id)
-		}
-	}
+	entries := v.leaveEntries()
 	// Leaving a game against bots isn't leaving people, and a game without a winner can't be
 	// given up: neither counts as left early.
-	quits := leaving
-	if v.Game.HasBots() || v.Game.Mode.Endless() {
-		quits = nil
+	var quits []int64
+	if !v.Game.HasBots() && !v.Game.Mode.Endless() {
+		for _, e := range entries {
+			quits = append(quits, e.PlayerID)
+		}
 	}
-	entries := make([]throw.Dart, len(leaving))
-	log := v.Darts
-	for i, id := range leaving {
-		entries[i] = throw.Dart{GameID: gameID, PlayerID: id, Leave: true}
-		log = append(log, entries[i])
-	}
-	switch abort, err := tooFewLeft(v.Game, log); {
+	switch abort, err := tooFewLeft(v.Game, append(slices.Clip(v.Darts), entries...)); {
 	case abort:
 		if err := s.abortGame(ctx, &v.Game); err != nil {
 			return GameView{}, err
@@ -121,6 +113,29 @@ func (s *Service) leave(ctx context.Context, acc account.Account, v GameView) (G
 	}
 	s.notifyGame(v.Game)
 	return s.viewWithRematch(ctx, acc, v.Game)
+}
+
+// leaveEntries returns the log entries of LeaveGame in a running game: one for each of the
+// viewer's players still in it.
+func (v GameView) leaveEntries() []throw.Dart {
+	var entries []throw.Dart
+	for _, id := range v.Mine {
+		if !v.Common().Records[id].Left {
+			entries = append(entries, throw.Dart{GameID: v.Game.ID, PlayerID: id, Leave: true})
+		}
+	}
+	return entries
+}
+
+// LeavingEnds reports whether the viewer leaving the running game (LeaveGame) aborts it:
+// too few players, or only bots, would be left (tooFewLeft). It replays the game, so it is
+// only for the page's leave button, not for every view.
+func (v GameView) LeavingEnds() bool {
+	if !v.Started || v.Finished() || v.Game.TournamentID != nil {
+		return false
+	}
+	abort, err := tooFewLeft(v.Game, append(slices.Clip(v.Darts), v.leaveEntries()...))
+	return err == nil && abort
 }
 
 // LeaveTournament lets an account leave a tournament with all its players. In the lobby

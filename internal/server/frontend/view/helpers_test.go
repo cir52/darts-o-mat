@@ -374,20 +374,23 @@ func TestFreeThrowHasNoVisitScore(t *testing.T) {
 // it, also when the others left before.
 func TestFreeThrowLeaveEndsForTheLastOne(t *testing.T) {
 	t.Parallel()
-	players := []int64{1, 2}
-	entries := []throw.Dart{{PlayerID: 2, Leave: true}}
-	st, err := freethrow.PlayLog(freethrow.Settings{}, players, turn.Log{Entries: entries, PlayerIDs: players})
-	if err != nil {
-		t.Fatal(err)
+	g := game.Game{
+		Settings:     game.Settings{Mode: game.ModeFreeThrow, Legs: 1, Sets: 1, Rules: &freethrow.Settings{}},
+		Participants: []game.Participant{{PlayerID: 1}, {PlayerID: 2}},
 	}
-	g := game.Game{Settings: game.Settings{Mode: game.ModeFreeThrow}, Participants: []game.Participant{{PlayerID: 1}, {PlayerID: 2}}}
+	view := func(entries []throw.Dart) service.GameView {
+		st, err := g.Play(entries)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return service.GameView{Game: g, Started: true, Mine: []int64{1}, State: st, Darts: entries}
+	}
 	texts := textsOf(i18n.English)
 
-	before := service.GameView{Game: g, Mine: []int64{1}}
-	if got := leaveLabel(texts, before); got != texts.LeaveGame() {
+	if got := leaveLabel(texts, view(nil)); got != texts.LeaveGame() {
 		t.Errorf("with the other player in: %q, want %q", got, texts.LeaveGame())
 	}
-	alone := service.GameView{Game: g, Mine: []int64{1}, State: st, Darts: entries}
+	alone := view([]throw.Dart{{PlayerID: 2, Leave: true}})
 	if got := leaveLabel(texts, alone); got != texts.EndGame() {
 		t.Errorf("after the other player left: %q, want %q", got, texts.EndGame())
 	}

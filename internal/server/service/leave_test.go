@@ -44,6 +44,10 @@ func TestLeaveGame(t *testing.T) {
 		t.Errorf("thrown by %d and %d, want anna %d and ben %d", v.Darts[0].PlayerID, v.Darts[3].PlayerID, anna.PlayerID, ben.PlayerID)
 	}
 
+	if v.LeavingEnds() {
+		t.Error("ben leaving three players ends the game, want it to go on")
+	}
+
 	// Ben leaves while up: carla throws next, and ben can look at the game only.
 	v, err = s.LeaveGame(ctx, ben, id)
 	if err != nil {
@@ -78,6 +82,9 @@ func TestLeaveGame(t *testing.T) {
 	}
 
 	// With only two players left, leaving ends the game.
+	if v, _ := s.Game(ctx, carla, id); !v.LeavingEnds() {
+		t.Error("carla leaving the last two: doesn't end the game, want the leave button to say so")
+	}
 	if v, err = s.LeaveGame(ctx, carla, id); err != nil || !v.Game.Aborted() {
 		t.Errorf("carla leaves the last two: aborted %v, %v; want the game aborted", v.Game.Aborted(), err)
 	}
