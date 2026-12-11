@@ -48,6 +48,12 @@ func TestTurnsPassAfterThreeDarts(t *testing.T) {
 		t.Errorf("player 1 threw %d darts, want 3", p.Stats.Darts)
 	}
 
+	// A turn cut short by a skip (time up) is over as well.
+	st, _ = PlayLog(Settings{}, ids, turn.Log{Entries: append(entries, throw.Dart{PlayerID: 2, Skip: true}), PlayerIDs: ids})
+	if last := st.Turns[len(st.Turns)-1]; !last.Complete || len(last.Darts) != 1 {
+		t.Errorf("skipped turn = %+v, want complete", last)
+	}
+
 	// The game is never over, however many darts are thrown.
 	st, err = PlayLog(Settings{}, ids, turn.Log{Entries: append(darts(1, 3), append(darts(2, 3), darts(1, 3)...)...), PlayerIDs: ids})
 	if err != nil {

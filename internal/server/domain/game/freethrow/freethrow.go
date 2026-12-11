@@ -82,11 +82,16 @@ func PlayLog(s Settings, playerIDs []int64, log turn.Log) (State, error) {
 		p.Stats.Darts++
 		cur.Darts = append(cur.Darts, d)
 		t.Advance()
-		cur.Complete = t.Dart == 0 || t.Waiting()
 		return nil
 	})
 	if err != nil {
 		return State{}, err
+	}
+
+	// Only the turn still being thrown is open, also after a turn was cut short by a
+	// skip, by its player leaving or by a takeout.
+	for i := range st.Turns {
+		st.Turns[i].Complete = i < len(st.Turns)-1 || !t.Throwing()
 	}
 
 	for i := range st.Players {
