@@ -68,6 +68,13 @@ var modes = map[Mode]mode{
 		aim: func(r Rules, st State, playerID int64) throw.Dart {
 			return cricket.Aim(*r.(*cricket.Settings), st.(cricket.State), playerID)
 		},
+		disciplines: []Discipline{CricketFromTen},
+		discipline: func(r Rules) Discipline {
+			if r.(*cricket.Settings).FromTen {
+				return CricketFromTen
+			}
+			return StandardDiscipline
+		},
 	},
 	ModeFreeThrow: {
 		rules: func() Rules { return &freethrow.Settings{} },

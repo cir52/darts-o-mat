@@ -288,6 +288,12 @@ func TestTurns(t *testing.T) {
 	if last.Complete || last.Points != 20 || last.Remaining != 80 || len(last.Darts) != 1 {
 		t.Errorf("turn in progress = %+v", last)
 	}
+
+	// A turn cut short by a skip (time up) is over as well.
+	st, _ = PlayLog(s, []int64{1, 2}, turn.Log{Entries: append(darts[:4:4], throw.Dart{Skip: true})})
+	if last := st.Turns[len(st.Turns)-1]; !last.Complete || len(last.Darts) != 1 {
+		t.Errorf("skipped turn = %+v, want complete", last)
+	}
 }
 
 func TestPlayLogWaitForTakeout(t *testing.T) {

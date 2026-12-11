@@ -10,10 +10,10 @@ import (
 
 type Settings struct {
 	// Bull adds the bull as the last target after 20.
-	Bull bool `json:"bull"`
+	Bull bool `bun:",notnull" json:"bull"`
 	// MultiplierSkips lets a double advance two targets and a triple three.
 	// Otherwise every hit in the target segment advances one target.
-	MultiplierSkips bool `json:"multiplier_skips"`
+	MultiplierSkips bool `bun:",notnull" json:"multiplier_skips"`
 }
 
 func (s Settings) Validate() error {
@@ -117,16 +117,20 @@ func PlayLog(s Settings, playerIDs []int64, log turn.Log) (State, error) {
 		}
 		cur.Target = p.Target
 		if p.Target == 0 {
-			cur.Complete = true
 			t.Finish()
 			return nil
 		}
 		t.Advance()
-		cur.Complete = t.Dart == 0 || t.Waiting()
 		return nil
 	})
 	if err != nil {
 		return State{}, err
+	}
+
+	// Only the turn still being thrown is open, also after a turn was cut short by a
+	// skip, by its player leaving or by a takeout.
+	for i := range st.Turns {
+		st.Turns[i].Complete = i < len(st.Turns)-1 || !t.Throwing()
 	}
 
 	for i := range st.Players {

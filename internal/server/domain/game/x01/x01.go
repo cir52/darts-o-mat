@@ -61,8 +61,8 @@ func (m OutMode) finishes(d throw.Dart) bool {
 }
 
 type Settings struct {
-	StartScore uint64  `json:"start_score"`
-	OutMode    OutMode `json:"out_mode"`
+	StartScore uint64  `bun:",notnull" json:"start_score"`
+	OutMode    OutMode `bun:",notnull" json:"out_mode"`
 }
 
 func (s Settings) Validate() error {
@@ -196,7 +196,7 @@ func PlayLog(s Settings, playerIDs []int64, log turn.Log) (State, error) {
 			p.Stats.Points -= turnStart - p.Remaining // the turn's earlier darts don't count
 			p.Remaining = turnStart
 			p.Stats.addTurn(0)
-			cur.Points, cur.Remaining, cur.Bust, cur.Complete = 0, turnStart, true, true
+			cur.Points, cur.Remaining, cur.Bust = 0, turnStart, true
 			t.End()
 			return nil
 		}
@@ -207,7 +207,7 @@ func PlayLog(s Settings, playerIDs []int64, log turn.Log) (State, error) {
 		if p.Remaining == 0 {
 			p.Stats.addTurn(turnStart)
 			p.Stats.Checkout = max(p.Stats.Checkout, turnStart)
-			cur.Checkout, cur.Complete = true, true
+			cur.Checkout = true
 			t.Finish()
 			return nil
 		}
@@ -216,12 +216,17 @@ func PlayLog(s Settings, playerIDs []int64, log turn.Log) (State, error) {
 		// everyone waits for the takeout.
 		if t.Dart == 0 || t.Waiting() {
 			p.Stats.addTurn(turnStart - p.Remaining)
-			cur.Complete = true
 		}
 		return nil
 	})
 	if err != nil {
 		return State{}, err
+	}
+
+	// Only the turn still being thrown is open, also after a turn was cut short by a
+	// skip, by its player leaving or by a takeout.
+	for i := range st.Turns {
+		st.Turns[i].Complete = i < len(st.Turns)-1 || !t.Throwing()
 	}
 
 	for i := range st.Players {

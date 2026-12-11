@@ -52,7 +52,6 @@ func (textsDE) InvitedToGame() string { return "Du bist zu diesem Spiel eingelad
 func (textsDE) Accept() string        { return "Zusagen" }
 func (textsDE) Decline() string       { return "Absagen" }
 func (textsDE) GuestMark() string     { return "(Gast)" }
-func (textsDE) Joined() string        { return "dabei" }
 func (textsDE) Accepted() string      { return "zugesagt" }
 func (textsDE) Invited() string       { return "eingeladen" }
 func (textsDE) Uninvite() string      { return "Ausladen" }
@@ -488,7 +487,7 @@ func (textsDE) AroundTheClockDescription() string {
 	return "Die Zahlen 1 bis 20 der Reihe nach treffen."
 }
 func (textsDE) CricketDescription() string {
-	return "Schließe die 15 bis 20 und das Bull mit je drei Marks und punkte dann auf alles, was deine Gegner noch nicht geschlossen haben."
+	return "Schließe die 15 bis 20 (oder 10 bis 20) und das Bull mit je drei Marks und punkte dann auf alles, was deine Gegner noch nicht geschlossen haben."
 }
 func (textsDE) FreeThrow() string { return "Freies Werfen" }
 func (textsDE) FreeThrowDescription() string {
@@ -497,6 +496,10 @@ func (textsDE) FreeThrowDescription() string {
 func (textsDE) CricketVariant() string { return "Variante" }
 func (textsDE) CricketVariantHint() string {
 	return "Standard: Du punktest auf Zahlen, die deine Gegner noch nicht geschlossen haben, und gewinnst mit allen geschlossenen Zahlen, wenn niemand mehr Punkte hat. Cut-Throat: Die Punkte gehen stattdessen an deine Gegner, und du gewinnst, wenn niemand weniger hat."
+}
+func (textsDE) CricketNumbers() string { return "Zahlen" }
+func (textsDE) CricketNumbersHint() string {
+	return "10–20 nimmt die Zahlen 10 bis 14 dazu, auch bekannt als Tactics."
 }
 func (textsDE) StartScore() string           { return "Startpunkte" }
 func (textsDE) CheckOutWith() string         { return "Auschecken mit" }
@@ -622,8 +625,8 @@ func (textsDE) StartsWhenFull() string {
 	return "Offen für Fremde: Es startet von selbst, sobald alle Plätze besetzt sind."
 }
 func (textsDE) StartTournament() string { return "Turnier starten" }
-func (textsDE) AddGuest() string        { return "Gast hinzufügen" }
-func (textsDE) AddBot() string          { return "Bot hinzufügen" }
+func (textsDE) NewGuest() string        { return "Neuer Gast" }
+func (textsDE) Bot() string             { return "Bot" }
 func (textsDE) AgainstPeople() string   { return "Gegen Menschen" }
 func (textsDE) AgainstBots() string     { return "Gegen Bots" }
 func (textsDE) Opponents() string       { return "Gegner" }

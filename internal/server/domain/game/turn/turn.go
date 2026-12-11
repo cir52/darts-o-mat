@@ -439,6 +439,13 @@ func (t *Turn) Waiting() bool {
 	return t.waiting != nothing
 }
 
+// Throwing reports whether the player who is up is in the middle of their turn: they
+// threw darts of it and may throw more. Every other turn is over, also one cut short by a
+// skip, by its player leaving or by a takeout after darts bounced off.
+func (t *Turn) Throwing() bool {
+	return t.Dart > 0 && !t.Waiting() && !t.over
+}
+
 // legOver reports whether a won leg waits for the takeout before the next one starts.
 func (t *Turn) legOver() bool {
 	return t.waiting == nextLeg || t.waiting == nextSet

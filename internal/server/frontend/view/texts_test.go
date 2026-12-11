@@ -10,9 +10,9 @@ import (
 // sameInAllLanguages are texts that are the same in every language on purpose; they
 // don't count as untranslated.
 var sameInAllLanguages = []string{
-	"NavBoards", "AroundTheClock", "Cricket", "CricketStandard", "CricketCutThroat", "FormMPR", "MPR", "Marks", "SetN", "LegN", "Checkout", "Single", "Triple", "Bull", "Bullseye", "Darts",
+	"NavBoards", "AroundTheClock", "Cricket", "CricketStandard", "CricketCutThroat", "CricketFifteenToTwenty", "CricketTenToTwenty", "FormMPR", "MPR", "Marks", "SetN", "LegN", "Checkout", "Single", "Triple", "Bull", "Bullseye", "Darts",
 	"Board", "ColorName", "Difference", "Finish", "Legs", "Name", "Server", "Sets", "ProjectPage", "AdminTitle", "AdminsTitle", "AccountsTitle", "AdminBadge",
-	"PresenceOnline", "PresenceOffline", "DisciplineName",
+	"PresenceOnline", "PresenceOffline", "DisciplineStandard", "Bot",
 }
 
 // complete are the languages that must have every text translated; for the others the

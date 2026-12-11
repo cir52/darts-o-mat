@@ -184,7 +184,7 @@ templ disciplineFilter(f stats.Filter) {
 	if disciplines := game.Disciplines(f.Mode); len(disciplines) > 1 {
 		<nav class="flex flex-wrap items-center gap-2" aria-label={ T(ctx).Disciplines() }>
 			for _, d := range disciplines {
-				@statsFilterLink(statsURL(stats.Filter{Mode: f.Mode, Discipline: d, Opponents: f.Opponents}), f.Discipline == d, T(ctx).DisciplineName(f.Mode, d))
+				@statsFilterLink(statsURL(stats.Filter{Mode: f.Mode, Discipline: d, Opponents: f.Opponents}), f.Discipline == d, disciplineName(T(ctx), f.Mode, d))
 			}
 		</nav>
 	}

@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/sj14/darts-o-mat/internal/common/buildinfo"
-	"github.com/sj14/darts-o-mat/internal/server/domain/game"
 )
 
 // textsEN are the English texts, the default language: complete, so every other
@@ -59,7 +58,6 @@ func (textsEN) InvitedToGame() string { return "You're invited to this game." }
 func (textsEN) Accept() string        { return "Accept" }
 func (textsEN) Decline() string       { return "Decline" }
 func (textsEN) GuestMark() string     { return "(guest)" }
-func (textsEN) Joined() string        { return "in" }
 func (textsEN) Accepted() string      { return "accepted" }
 func (textsEN) Invited() string       { return "invited" }
 func (textsEN) Uninvite() string      { return "Withdraw" }
@@ -510,7 +508,7 @@ func (textsEN) AroundTheClockDescription() string {
 	return "Hit the numbers 1 to 20 in order."
 }
 func (textsEN) CricketDescription() string {
-	return "Close 15 to 20 and the bull with three marks each, then score on what your opponents haven't closed."
+	return "Close 15 to 20 (or 10 to 20) and the bull with three marks each, then score on what your opponents haven't closed."
 }
 func (textsEN) FreeThrowDescription() string {
 	return "Throw wherever you like: no score, no winner. Your darts go into your heatmap."
@@ -518,6 +516,12 @@ func (textsEN) FreeThrowDescription() string {
 func (textsEN) CricketVariant() string { return "Variant" }
 func (textsEN) CricketVariantHint() string {
 	return "Standard: you score on numbers your opponents haven't closed, and you win with all numbers closed if nobody has more points. Cut-Throat: the points go to your opponents instead, and you win if nobody has fewer."
+}
+func (textsEN) CricketNumbers() string         { return "Numbers" }
+func (textsEN) CricketFifteenToTwenty() string { return "15–20" }
+func (textsEN) CricketTenToTwenty() string     { return "10–20" }
+func (textsEN) CricketNumbersHint() string {
+	return "10–20 adds the numbers 10 to 14, also known as Tactics."
 }
 func (textsEN) StartScore() string           { return "Starting score" }
 func (textsEN) CheckOutWith() string         { return "Check out with" }
@@ -642,19 +646,15 @@ func (textsEN) StartsWhenFull() string {
 	return "Open for strangers: it starts by itself once every seat is taken."
 }
 func (textsEN) StartTournament() string { return "Start tournament" }
-func (textsEN) AddGuest() string        { return "Add guest" }
-func (textsEN) AddBot() string          { return "Add bot" }
+func (textsEN) NewGuest() string        { return "New guest" }
+func (textsEN) Bot() string             { return "Bot" }
 func (textsEN) AgainstPeople() string   { return "Against people" }
 func (textsEN) AgainstBots() string     { return "Against bots" }
 func (textsEN) Opponents() string       { return "Opponents" }
 func (textsEN) Disciplines() string     { return "Disciplines" }
 func (textsEN) BotStrength() string     { return "Strength" }
 
-// DisciplineName: every discipline besides the standard one gets its name here, in every
-// language.
-func (textsEN) DisciplineName(mode game.Mode, d game.Discipline) string {
-	return "Standard"
-}
+func (textsEN) DisciplineStandard() string { return "Standard" }
 func (textsEN) BotMark(spread, strength string) string {
 	return "(bot, " + spread + ", " + strength + ")"
 }

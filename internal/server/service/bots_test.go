@@ -11,7 +11,9 @@ import (
 
 	"github.com/sj14/darts-o-mat/internal/common/dartboard"
 	"github.com/sj14/darts-o-mat/internal/server/domain/account"
+	"github.com/sj14/darts-o-mat/internal/server/domain/bot"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game"
+	"github.com/sj14/darts-o-mat/internal/server/domain/game/cricket"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/x01"
 	"github.com/sj14/darts-o-mat/internal/server/domain/stats"
 	"github.com/sj14/darts-o-mat/internal/server/domain/throw"
@@ -120,6 +122,44 @@ func TestAddBot(t *testing.T) {
 	}
 	if p, _ := v.Game.Participant(bots[0]); p.BotSpreadUM != 30_000 {
 		t.Errorf("spread %d µm, want the new one 30000: it belongs to the seat", p.BotSpreadUM)
+	}
+}
+
+// The form to add a bot starts at the spread the account's bot last played the mode with:
+// the default before any, the last bot's after a game with bots, and only for that mode.
+func TestLastBotSpread(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	s := newBotService(t)
+	anna := register(t, s, "anna")
+	spreadIn := func(g game.Game) int {
+		t.Helper()
+		v, err := s.CreateGame(ctx, anna, g, 0, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.LeaveGame(ctx, anna, v.Game.ID); err != nil {
+			t.Fatal(err)
+		}
+		return v.BotSpreadUM
+	}
+	cricketGame := game.Game{Settings: game.Settings{Mode: game.ModeCricket, Legs: 1, Sets: 1, Rules: &cricket.Settings{Variant: cricket.VariantStandard}}}
+
+	if got := spreadIn(x01Game()); got != bot.DefaultSpreadUM {
+		t.Errorf("first game: %d µm, want the default %d", got, bot.DefaultSpreadUM)
+	}
+	id := lobbyWithBots(t, s, anna, x01Game(), 30_000, 12_000)
+	if err := s.Start(ctx, anna, GameLobby(id)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.LeaveGame(ctx, anna, id); err != nil {
+		t.Fatal(err)
+	}
+	if got := spreadIn(x01Game()); got != 12_000 {
+		t.Errorf("after bots in x01: %d µm, want the last one's 12000", got)
+	}
+	if got := spreadIn(cricketGame); got != bot.DefaultSpreadUM {
+		t.Errorf("cricket: %d µm, want the default %d: x01's bots don't count", got, bot.DefaultSpreadUM)
 	}
 }
 

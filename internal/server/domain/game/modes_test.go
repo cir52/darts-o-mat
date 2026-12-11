@@ -45,6 +45,12 @@ func TestDisciplines(t *testing.T) {
 	if d := Disciplines("darts"); d != nil {
 		t.Errorf("disciplines of a mode that doesn't exist: %q", d)
 	}
+	if d := DisciplineOf(ModeCricket, &cricket.Settings{Variant: cricket.VariantStandard}); d != StandardDiscipline {
+		t.Errorf("discipline of cricket from 15 = %q, want the standard one", d)
+	}
+	if d := DisciplineOf(ModeCricket, &cricket.Settings{Variant: cricket.VariantCutThroat, FromTen: true}); d != CricketFromTen {
+		t.Errorf("discipline of cricket from 10 = %q, want %q", d, CricketFromTen)
+	}
 }
 
 // The rules are written as "rules", and read into the type of the mode once it is prepared.

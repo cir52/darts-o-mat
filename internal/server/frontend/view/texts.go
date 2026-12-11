@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/sj14/darts-o-mat/internal/common/i18n"
-	"github.com/sj14/darts-o-mat/internal/server/domain/game"
 )
 
 // Texts are the texts of the web interface, one method per text (see internal/common/i18n). English
@@ -54,7 +53,6 @@ type Texts interface {
 	Accept() string
 	Decline() string
 	GuestMark() string
-	Joined() string
 	Accepted() string
 	Invited() string
 	Uninvite() string
@@ -350,6 +348,10 @@ type Texts interface {
 	FreeThrowDescription() string
 	CricketVariant() string
 	CricketVariantHint() string
+	CricketNumbers() string
+	CricketFifteenToTwenty() string
+	CricketTenToTwenty() string
+	CricketNumbersHint() string
 	StartScore() string
 	CheckOutWith() string
 	AnyDart() string
@@ -434,14 +436,14 @@ type Texts interface {
 	FirstPlayerHint() string
 	StartsWhenFull() string
 	StartTournament() string
-	AddGuest() string
-	AddBot() string
+	NewGuest() string
+	Bot() string
 	AgainstPeople() string
 	AgainstBots() string
 	Opponents() string
 	Disciplines() string
-	// DisciplineName names a discipline of the mode (game.Disciplines).
-	DisciplineName(mode game.Mode, d game.Discipline) string
+	// DisciplineStandard names the standard discipline of a mode, see disciplineName.
+	DisciplineStandard() string
 	BotStrength() string
 	BotMark(spread, strength string) string
 	BotAverage(average float64) string

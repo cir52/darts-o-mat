@@ -50,9 +50,16 @@ func TestNewGamePreselectsTheSettings(t *testing.T) {
 
 	cut := game.Settings{Mode: game.ModeCricket, Legs: 1, Sets: 1,
 		Rules: &cricket.Settings{Variant: cricket.VariantCutThroat}}
-	want = map[string]string{"variant": "cut-throat", "legs": "1", "sets": "1", "turn_seconds": "0", "format": ""}
+	want = map[string]string{"variant": "cut-throat", "from_ten": "", "legs": "1", "sets": "1", "turn_seconds": "0", "format": ""}
 	if got := render(cut); !maps.Equal(got, want) {
 		t.Errorf("cricket: checked %v, want %v", got, want)
+	}
+
+	tactics := game.Settings{Mode: game.ModeCricket, Legs: 1, Sets: 1,
+		Rules: &cricket.Settings{Variant: cricket.VariantStandard, FromTen: true}}
+	want = map[string]string{"variant": "standard", "from_ten": "yes", "legs": "1", "sets": "1", "turn_seconds": "0", "format": ""}
+	if got := render(tactics); !maps.Equal(got, want) {
+		t.Errorf("cricket from ten: checked %v, want %v", got, want)
 	}
 
 	// A game without a winner has no legs, sets, bull-off or format to choose.

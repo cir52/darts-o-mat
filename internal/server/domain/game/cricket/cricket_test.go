@@ -45,7 +45,7 @@ func TestPlay(t *testing.T) {
 		name        string
 		settings    Settings
 		darts       []throw.Dart
-		wantMarks   [][NumTargets]uint8 // per player, in the order of Targets
+		wantMarks   [][7]int // per player, in the order of Targets
 		wantPoints  []int
 		wantCurrent int64 // 0 means the game is over
 		wantWinner  int64
@@ -53,7 +53,7 @@ func TestPlay(t *testing.T) {
 		{
 			name:        "no darts",
 			settings:    standard,
-			wantMarks:   [][NumTargets]uint8{{}, {}},
+			wantMarks:   [][7]int{{}, {}},
 			wantPoints:  []int{0, 0},
 			wantCurrent: 1,
 		},
@@ -61,7 +61,7 @@ func TestPlay(t *testing.T) {
 			name:        "a triple closes the number",
 			settings:    standard,
 			darts:       []throw.Dart{hit(20, 3)},
-			wantMarks:   [][NumTargets]uint8{{3}, {}},
+			wantMarks:   [][7]int{{3}, {}},
 			wantPoints:  []int{0, 0},
 			wantCurrent: 1,
 		},
@@ -69,7 +69,7 @@ func TestPlay(t *testing.T) {
 			name:        "marks beyond closing score while the opponent is open",
 			settings:    standard,
 			darts:       []throw.Dart{hit(20, 1), hit(20, 1), hit(20, 3)},
-			wantMarks:   [][NumTargets]uint8{{3}, {}},
+			wantMarks:   [][7]int{{3}, {}},
 			wantPoints:  []int{40, 0},
 			wantCurrent: 2,
 		},
@@ -77,7 +77,7 @@ func TestPlay(t *testing.T) {
 			name:        "no points once the opponent has closed the number",
 			settings:    standard,
 			darts:       darts(misses(), []throw.Dart{hit(20, 3), miss, miss}, []throw.Dart{hit(20, 3), hit(20, 3)}),
-			wantMarks:   [][NumTargets]uint8{{3}, {3}},
+			wantMarks:   [][7]int{{3}, {3}},
 			wantPoints:  []int{0, 0},
 			wantCurrent: 1,
 		},
@@ -85,7 +85,7 @@ func TestPlay(t *testing.T) {
 			name:        "numbers below 15 and misses count nothing",
 			settings:    standard,
 			darts:       []throw.Dart{hit(14, 3), hit(1, 2), miss},
-			wantMarks:   [][NumTargets]uint8{{}, {}},
+			wantMarks:   [][7]int{{}, {}},
 			wantPoints:  []int{0, 0},
 			wantCurrent: 2,
 		},
@@ -93,7 +93,7 @@ func TestPlay(t *testing.T) {
 			name:        "bull counts one mark, bullseye two",
 			settings:    standard,
 			darts:       []throw.Dart{hit(bull, 1), hit(bull, 2), hit(bull, 2)},
-			wantMarks:   [][NumTargets]uint8{{6: 3}, {}},
+			wantMarks:   [][7]int{{6: 3}, {}},
 			wantPoints:  []int{50, 0}, // only the second bullseye scores
 			wantCurrent: 2,
 		},
@@ -101,7 +101,7 @@ func TestPlay(t *testing.T) {
 			name:        "cut-throat gives the points to the opponent",
 			settings:    cutThroat,
 			darts:       []throw.Dart{hit(20, 3), hit(20, 2)},
-			wantMarks:   [][NumTargets]uint8{{3}, {}},
+			wantMarks:   [][7]int{{3}, {}},
 			wantPoints:  []int{0, 40},
 			wantCurrent: 1,
 		},
@@ -109,7 +109,7 @@ func TestPlay(t *testing.T) {
 			name:       "closing everything with equal points wins",
 			settings:   standard,
 			darts:      darts(closeAll[0], misses(), closeAll[1], misses(), closeAll[2]),
-			wantMarks:  [][NumTargets]uint8{{3, 3, 3, 3, 3, 3, 3}, {}},
+			wantMarks:  [][7]int{{3, 3, 3, 3, 3, 3, 3}, {}},
 			wantPoints: []int{0, 0},
 			wantWinner: 1,
 		},
@@ -122,7 +122,7 @@ func TestPlay(t *testing.T) {
 				closeAll[1], misses(),
 				[]throw.Dart{hit(bull, 2), hit(bull, 1), hit(19, 3)}, misses(), // closed, 57 against 60
 			),
-			wantMarks:   [][NumTargets]uint8{{3, 3, 3, 3, 3, 3, 3}, {3}},
+			wantMarks:   [][7]int{{3, 3, 3, 3, 3, 3, 3}, {3}},
 			wantPoints:  []int{57, 60},
 			wantCurrent: 1,
 		},
@@ -130,7 +130,7 @@ func TestPlay(t *testing.T) {
 			name:        "cut-throat: closing everything with more points doesn't win",
 			settings:    cutThroat,
 			darts:       darts(misses(), []throw.Dart{hit(20, 3), hit(20, 1), miss}, closeAll[0], misses(), closeAll[1], misses(), closeAll[2]),
-			wantMarks:   [][NumTargets]uint8{{3, 3, 3, 3, 3, 3, 3}, {3}},
+			wantMarks:   [][7]int{{3, 3, 3, 3, 3, 3, 3}, {3}},
 			wantPoints:  []int{20, 0},
 			wantCurrent: 1,
 		},
@@ -144,7 +144,7 @@ func TestPlay(t *testing.T) {
 				t.Fatalf("unexpected error: %v", err)
 			}
 			for i := range tt.wantMarks {
-				if got := st.Players[i].Marks; got != tt.wantMarks[i] {
+				if got := [7]int(st.Players[i].Marks); got != tt.wantMarks[i] {
 					t.Errorf("player %d marks = %v, want %v", i+1, got, tt.wantMarks[i])
 				}
 				if got := st.Players[i].Points; got != tt.wantPoints[i] {
@@ -327,7 +327,7 @@ func TestDead(t *testing.T) {
 	}
 	for k, want := range []bool{true, false, false, false, false, false, false} {
 		if got := st.Dead(k); got != want {
-			t.Errorf("Dead(%d) (%d) = %v, want %v", k, Targets[k], got, want)
+			t.Errorf("Dead(%d) (%d) = %v, want %v", k, st.Targets[k], got, want)
 		}
 	}
 }
@@ -380,10 +380,82 @@ func TestTurns(t *testing.T) {
 		t.Errorf("waiting=%v complete=%v, want a complete turn waiting for the takeout", st.WaitingForTakeout, st.Turns[0].Complete)
 	}
 
+	// A turn cut short by a skip (time up) is over as well.
+	st, _ = PlayLog(standard, []int64{1, 2}, turn.Log{Entries: append(d[:4:4], throw.Dart{Skip: true})})
+	if last := st.Turns[len(st.Turns)-1]; !last.Complete || len(last.Darts) != 1 {
+		t.Errorf("skipped turn = %+v, want complete", last)
+	}
+
 	// Winning ends the turn early.
 	st, _ = Play(standard, []int64{1}, darts(closeAll...))
 	if last := st.Turns[len(st.Turns)-1]; !last.Complete || len(last.Darts) != 2 {
 		t.Errorf("last turn = %+v, want complete after 2 darts", last)
+	}
+}
+
+// With the numbers 10 to 20 (Tactics) a player closes twelve numbers instead of seven,
+// and the 10 to 14 count as well.
+func TestFromTen(t *testing.T) {
+	t.Parallel()
+	tactics := Settings{Variant: VariantStandard, FromTen: true}
+
+	for _, tt := range []struct {
+		settings Settings
+		want     int
+	}{{standard, 7}, {tactics, 12}} {
+		st, err := Play(tt.settings, []int64{1, 2}, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(st.Targets) != tt.want || len(st.Players[0].Marks) != tt.want {
+			t.Errorf("%d numbers and %d marks, want %d", len(st.Targets), len(st.Players[0].Marks), tt.want)
+		}
+	}
+
+	// The 14 counts only with the numbers 10 to 20: closed by the first treble, the
+	// second scores 42 while the opponent hasn't closed it.
+	log := darts([]throw.Dart{hit(14, 3), hit(14, 3), miss}, misses())
+	st, err := Play(standard, []int64{1, 2}, log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := st.Players[0]; got.Stats.Marks != 0 || got.Points != 0 {
+		t.Errorf("from 15 the 14 counted: %d marks, %d points", got.Stats.Marks, got.Points)
+	}
+	st, err = Play(tactics, []int64{1, 2}, log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := st.Players[0]; got.Stats.Marks != 6 || got.Points != 42 || got.Marks[st.targetIndex(hit(14, 1))] != MarksToClose {
+		t.Errorf("from 10 the 14 counted %d marks, %d points, %v, want 6 and 42", got.Stats.Marks, got.Points, got.Marks)
+	}
+
+	// Closing the numbers 15 to 20 and the bull doesn't win, all twelve do.
+	st, err = Play(tactics, []int64{1, 2}, darts(closeAll[0], misses(), closeAll[1], misses(), closeAll[2]))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.GameOver {
+		t.Error("the game is over with the numbers 10 to 14 still open")
+	}
+	upToTen := darts(
+		closeAll[0], misses(), closeAll[1], misses(),
+		[]throw.Dart{hit(14, 3), hit(13, 3), hit(12, 3)}, misses(),
+		[]throw.Dart{hit(11, 3), hit(10, 3), hit(dartboard.BullNumber, 2)}, misses(),
+	)
+	st, err = Play(tactics, []int64{1, 2}, upToTen)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.GameOver {
+		t.Error("the game is over before the bull is closed")
+	}
+	st, err = Play(tactics, []int64{1, 2}, darts(upToTen, []throw.Dart{hit(dartboard.BullNumber, 1)}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !st.GameOver {
+		t.Error("the game isn't over after all twelve numbers are closed")
 	}
 }
 
@@ -394,7 +466,7 @@ func TestLegs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if st.GameOver || st.Leg != 2 || st.Players[0].Legs != 1 || st.Players[0].Marks != [NumTargets]uint8{} || *st.CurrentPlayerID != 2 {
+	if st.GameOver || st.Leg != 2 || st.Players[0].Legs != 1 || !slices.Equal(st.Players[0].Marks, make([]int, 7)) || *st.CurrentPlayerID != 2 {
 		t.Errorf("after leg 1: over=%v leg=%d legs=%d marks=%v, want leg 2 started by player 2 with the marks reset",
 			st.GameOver, st.Leg, st.Players[0].Legs, st.Players[0].Marks)
 	}

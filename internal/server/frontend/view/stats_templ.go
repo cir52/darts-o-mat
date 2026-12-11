@@ -1107,7 +1107,7 @@ func disciplineFilter(f stats.Filter) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			for _, d := range disciplines {
-				templ_7745c5c3_Err = statsFilterLink(statsURL(stats.Filter{Mode: f.Mode, Discipline: d, Opponents: f.Opponents}), f.Discipline == d, T(ctx).DisciplineName(f.Mode, d)).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = statsFilterLink(statsURL(stats.Filter{Mode: f.Mode, Discipline: d, Opponents: f.Opponents}), f.Discipline == d, disciplineName(T(ctx), f.Mode, d)).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

@@ -17,7 +17,7 @@ jobs:
     # For the check of the PostgreSQL migrations (internal/server/store).
     services:
       postgres:
-        image: postgres:17
+        image: postgres:19
         env:
           POSTGRES_PASSWORD: test
         ports:
@@ -26,24 +26,33 @@ jobs:
     env:
       DARTS_O_MAT_TEST_POSTGRES: postgres://postgres:test@localhost:5432/postgres?sslmode=disable
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
       - run: go vet ./...
       - run: go test ./...
       # The packaging tools are a module of their own, not covered by the commands above.
       - run: go -C tools vet ./...
-      # The installer of darts-o-cam.
-      - run: shellcheck -s bash install.sh install_test.sh
+      # The installer of darts-o-cam and the script for the flake's vendorHash.
+      - run: shellcheck -s bash install.sh install_test.sh nix/update-vendor-hash.sh
       - run: bash install_test.sh
 
   helm:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: azure/setup-helm@v4
+      - uses: actions/checkout@v7
+      - uses: azure/setup-helm@v5
       - run: helm lint deploy/helm/darts-o-mat
       - run: helm template t deploy/helm/darts-o-mat > /dev/null
       - run: helm template t deploy/helm/darts-o-mat --set config.database=postgres --set config.postgres.dsn=postgres://u:p@h/db --set replicaCount=3 > /dev/null
       - run: helm template t deploy/helm/darts-o-mat --set config.database=postgres --set postgresql.enabled=true --set config.turnstile.siteKey=s --set config.turnstile.secretKey=x --set pprof.enabled=true > /dev/null
+
+  # The Nix flake: an outdated vendorHash (after a change of go.sum) fails here
+  # instead of breaking the flake unnoticed.
+  nix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v32
+      - run: nix build .#darts-o-cam .#darts-o-mat

@@ -8,6 +8,10 @@ import (
 	"github.com/sj14/darts-o-mat/internal/server/service"
 )
 
+// lobbyFieldClass holds the field of a form to add to the lobby: all as high as a text
+// input, also a select and the bot's slider, so the labels and buttons of a row line up.
+const lobbyFieldClass = "flex h-11.5 items-center"
+
 // lobbyModel is the lobby of a game or a tournament as lobbyPanel shows it.
 type lobbyModel struct {
 	base   string // the page of the game or tournament, the lobby's actions are below it
@@ -22,9 +26,10 @@ type lobbyModel struct {
 	choices    *service.LobbyChoices
 	// bots is set where the viewer may add bots: a game of theirs that isn't open for
 	// strangers and has a winner (game.Mode.Endless); mode is the game's, for what a bot's
-	// spread plays in it.
-	bots bool
-	mode game.Mode
+	// spread plays in it; botSpreadUM is where the slider starts (service.GameView.BotSpreadUM).
+	bots        bool
+	mode        game.Mode
+	botSpreadUM int
 	// leaveConfirm asks before the viewer's last player is taken out, which is leaving:
 	// the same question as the button to leave.
 	leaveConfirm string
@@ -43,7 +48,7 @@ type lobbySeat struct {
 
 func gameLobby(t Texts, v service.GameView) lobbyModel {
 	m := lobbyModel{base: gameURL(v.Game.ID, ""), target: "#board", Lobby: v.Game.Lobby, invited: v.Invited, canPlay: v.CanThrow, canStart: v.CanStart, boards: boardsOfChoices(v.Boards), choices: v.Choices, leaveConfirm: leaveConfirm(t, v)}
-	m.bots, m.mode = m.canPlay && !m.Open() && !v.Game.Mode.Endless(), v.Game.Mode
+	m.bots, m.mode, m.botSpreadUM = m.canPlay && !m.Open() && !v.Game.Mode.Endless(), v.Game.Mode, v.BotSpreadUM
 	for _, p := range v.Players {
 		seat, _ := v.Game.Participant(p.ID)
 		m.seats = append(m.seats, lobbySeat{player: p, pending: v.Pending(p.ID), mine: v.IsMine(p.ID), boardID: seat.BoardID, board: v.BoardNames[p.ID], botSpreadUM: seat.BotSpreadUM})

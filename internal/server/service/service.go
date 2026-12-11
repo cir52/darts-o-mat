@@ -199,6 +199,10 @@ type GameView struct {
 	Ratings map[int64]bool `json:"ratings,omitempty"`
 	// Choices are who the viewer can add to the lobby or invite, only in the lobby.
 	Choices *LobbyChoices `json:"choices,omitempty"`
+	// BotSpreadUM is the spread in µm the lobby's form to add a bot starts at: the one the
+	// viewer's bot last played the mode with, else bot.DefaultSpreadUM. Only in the lobby
+	// of a game the viewer may add bots to (one that isn't open for strangers).
+	BotSpreadUM int `json:"bot_spread_um,omitempty"`
 	// Boards are the boards the viewer can pick: its own and those the other players of
 	// the game throw on (friends at one board share it). Only for an invited player, to
 	// accept on one, and for a viewer who can still throw, to change the board or take
@@ -738,6 +742,11 @@ func (s *Service) view(ctx context.Context, acc account.Account, g game.Game) (G
 	if v.CanThrow && !v.Started {
 		if v.Choices, err = s.lobbyChoices(ctx, acc, g.PlayerIDs()); err != nil {
 			return GameView{}, err
+		}
+		if !g.Open() {
+			if v.BotSpreadUM, err = s.lastBotSpread(ctx, acc, g.Mode); err != nil {
+				return GameView{}, err
+			}
 		}
 	}
 	return v, nil
